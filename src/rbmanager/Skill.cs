@@ -188,8 +188,15 @@ internal static class Skill
     // The labels of the present agents whose skill is missing or stale,
     // for `rb setup` to point at `rb skill setup`.
     internal static string[] Pending() =>
-        Targets().Where(t => t.Detected && StateOf(t) is State.Missing or State.Outdated)
-            .Select(t => t.Label).ToArray();
+        Targets().Where(t => t.Detected && IsStale(t)).Select(t => t.Label).ToArray();
+
+    // A hint must never fail `rb setup`, so a skill that cannot be read is
+    // left for `rb skill status` to report.
+    private static bool IsStale(Target t)
+    {
+        try { return StateOf(t) is State.Missing or State.Outdated; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
 
     private static void Print(Target t, string what) =>
         Console.WriteLine($"{t.Label,-11} {what,-10} {t.Dir}");

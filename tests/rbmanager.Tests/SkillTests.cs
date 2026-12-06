@@ -181,6 +181,21 @@ public class SkillTests
         Assert.Equal(["claude"], Skill.Pending());
     }
 
+    [Fact] // case 178: an unreadable skill never fails the `rb setup` hint
+    public void Pending_UnreadableSkill_IsNotPending()
+    {
+        using var sb = new RbSandbox();
+        using (Run("setup", "--agent", "claude").Cap) { }
+        File.WriteAllText(Path.Combine(ClaudeSkill(sb.Home), "SKILL.md"), "edited");
+
+        using (new FileStream(Path.Combine(ClaudeSkill(sb.Home), "SKILL.md"),
+            FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Empty(Skill.Pending());
+        }
+        Assert.Equal(["claude"], Skill.Pending());
+    }
+
     [Fact] // case 175
     public void Show_PrintsTheGuide()
     {
