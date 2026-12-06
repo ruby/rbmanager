@@ -17,8 +17,16 @@ public class SkillTests
     private static (int Code, ConsoleCapture Cap) Run(params string[] args)
     {
         var cap = new ConsoleCapture();
-        int code = Skill.Dispatch(args) ?? 2;
-        return (code, cap);
+        try
+        {
+            return (Skill.Dispatch(args) ?? 2, cap);
+        }
+        catch
+        {
+            // The caller never gets the capture to dispose.
+            cap.Dispose();
+            throw;
+        }
     }
 
     [Fact] // case 166
