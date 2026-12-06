@@ -35,12 +35,16 @@ rb msvc --list             list installed Visual Studio C++ toolchains
 rb version                 print the rbmanager version (also --version, -V)
 ```
 
-rb is a bare exe; `setup` copies it to
+`winget install Ruby.RubyInstallManager` puts rb on PATH and installs
+the VC++ 2015-2022 redistributable as a dependency, so `rb setup` is
+not needed after it.
+
+Without winget, rb is a bare exe; `setup` copies it to
 `%LOCALAPPDATA%\Ruby\bin` and puts that directory on the user PATH,
-which stands in for an installer until the winget and MSI channels
-ship. It also checks for the VC++ 2015-2022 redistributable the
-official mswin packages depend on, and offers to download and install
-it (signature-verified, elevated); `--yes` skips the consent prompt.
+which stands in for an installer until the MSI channel ships. It also
+checks for the VC++ 2015-2022 redistributable the official mswin
+packages depend on, and offers to download and install it
+(signature-verified, elevated); `--yes` skips the consent prompt.
 
 `install` takes a version or a tag and resolves it through the binary
 index published at
@@ -195,7 +199,7 @@ failure modes all degrade to the previous behavior.
 - `tests/rbmanager.Tests/` — the xUnit test suite
 - `overlay/` — files layered onto every installed runtime
 - `src/rbmanager.Installer/`, `build-installer.ps1` — the rbmanager MSI
-- `winget/` — draft winget manifests
+- `winget/` — the winget manifests submitted to microsoft/winget-pkgs
 - `docs/` — the code signing policy
 - `tools/query.ps1` — dump MSI tables via the WindowsInstaller COM API
 
