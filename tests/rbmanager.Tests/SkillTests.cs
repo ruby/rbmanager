@@ -235,6 +235,13 @@ public class SkillTests
         using (cap) Assert.DoesNotContain("not on PATH", cap.Err);
     }
 
+    [Fact] // case 181: builds from CRLF and LF checkouts embed the same skill
+    public void EmbeddedSkill_HasLfLineEndings()
+    {
+        Assert.DoesNotContain('\r', Skill.Resource("skill/SKILL.md"));
+        Assert.DoesNotContain('\r', Skill.Resource("skill/guide.md"));
+    }
+
     [Fact] // case 175
     public void Show_PrintsTheGuide()
     {

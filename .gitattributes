@@ -5,6 +5,9 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
 *.sh  text eol=lf
+# rb embeds these and compares installed copies byte for byte, so every
+# checkout has to build the same bytes.
+skill/*.md text eol=lf
 
 *.exe binary
 *.msi binary
