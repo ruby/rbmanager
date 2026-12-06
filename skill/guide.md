@@ -4,15 +4,17 @@ Ruby here is the official mswin build (`x64-mswin64_140`, or `arm64-mswin64_140`
 
 ## Where Ruby lives
 
+Paths here are written for PowerShell. In cmd, write `%LOCALAPPDATA%` for `$env:LOCALAPPDATA`. PowerShell runs such a path only through the call operator, as in `& "$env:LOCALAPPDATA\Ruby\current\bin\ruby.exe" -v`.
+
 - `rb list` shows the installed rubies and marks the active one with `*`. `rb list --remote` shows what can be installed.
-- Each ruby is a full tree under `%LOCALAPPDATA%\Ruby\rubies\<package name>`. The active one is the junction `%LOCALAPPDATA%\Ruby\current`, and `%LOCALAPPDATA%\Ruby\current\bin` is on the user PATH.
-- If `ruby` is not found, the shell was probably started before rbmanager changed PATH. Call `%LOCALAPPDATA%\Ruby\current\bin\ruby.exe` directly or start a new shell.
+- Each ruby is a full tree under `$env:LOCALAPPDATA\Ruby\rubies\<package name>`. The active one is the junction `$env:LOCALAPPDATA\Ruby\current`, and `$env:LOCALAPPDATA\Ruby\current\bin` is on the user PATH.
+- If `ruby` is not found, the shell was probably started before rbmanager changed PATH. Call `$env:LOCALAPPDATA\Ruby\current\bin\ruby.exe` directly or start a new shell.
 - `ruby -v` and `RUBY_PLATFORM` identify the build. `rb version` identifies rbmanager.
 
 ## Choosing a Ruby
 
 - A missing version is installed, not built. `rb install 4.0.5` takes that release, `rb install 4.0` the newest 4.0, `rb install ruby-dev` the newest master snapshot. Downloads are verified against the sha256 in the binary index.
-- `rb install` and `rb use` re-point `current`, which changes Ruby for every shell and process of the user, including other agents. To run something under a ruby that is not active, call `<ruby>\bin\ruby.exe` by full path, or put `<ruby>\bin` first on PATH for that command when it starts child processes (`bundle exec`, `rake`). If you do switch with `rb use`, note the active one first and switch back afterwards.
+- `rb install` and `rb use` re-point `current`, which changes Ruby for every shell and process of the user, including other agents. To run something under a ruby that is not active, call `$env:LOCALAPPDATA\Ruby\rubies\<package name>\bin\ruby.exe` by full path, or put that `bin` first on PATH for that command when it starts child processes (`bundle exec`, `rake`). If you do switch with `rb use`, note the active one first and switch back afterwards.
 - Gems are installed inside each ruby's tree. A newly installed ruby has none of the gems installed into another.
 - `rb install --update` installs newer builds next to the old ones. `rb uninstall <name>` removes one.
 
@@ -41,7 +43,7 @@ rb msvc enable powershell | Invoke-Expression
 ## Runtime prerequisites
 
 - The rubies need the Microsoft Visual C++ 2015-2022 Redistributable. Without it `ruby.exe` does not start and exits with `-1073741515` (`0xC0000135`). `rb setup` offers to install it.
-- The package ships no CA bundle. A RubyGems hook installed by rbmanager exports the Windows root certificate store to `%LOCALAPPDATA%\Ruby\windows-root-certs.pem` and sets `SSL_CERT_FILE` for the process. It runs when RubyGems loads, so `ruby --disable-gems` gets no trust anchors and HTTPS fails certificate verification. Set `SSL_CERT_FILE` to that file in that case. A user-set `SSL_CERT_FILE` or `SSL_CERT_DIR` is left alone.
+- The package ships no CA bundle. A RubyGems hook installed by rbmanager exports the Windows root certificate store to `$env:LOCALAPPDATA\Ruby\windows-root-certs.pem` and sets `SSL_CERT_FILE` for the process. It runs when RubyGems loads, so `ruby --disable-gems` gets no trust anchors and HTTPS fails certificate verification. Set `SSL_CERT_FILE` to that file in that case. A user-set `SSL_CERT_FILE` or `SSL_CERT_DIR` is left alone.
 - On ARM64 Windows rb prefers arm64 builds. An x64 ruby runs under emulation.
 
 ## PowerShell
