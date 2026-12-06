@@ -9,8 +9,8 @@ internal static class Skill
     internal const string Name = "rbmanager";
 
     // Marks a skill directory as written by rb. status, setup and remove
-    // never touch an `rbmanager` skill that lacks it, and claude-sync in
-    // hsbt/vault skips directories that carry it.
+    // never touch an `rbmanager` skill that lacks it, and a tool that syncs
+    // agent configuration between machines can skip directories that carry it.
     internal const string Marker = ".rbmanager-skill";
 
     internal enum State { Current, Outdated, Missing, Foreign }
@@ -123,7 +123,7 @@ internal static class Skill
             if (state == State.Foreign)
             {
                 Console.Error.WriteLine(
-                    $"rb: {t.Dir} was not installed by rb; remove it to install the rbmanager skill");
+                    $"rb: {t.Dir} was not installed by rb. Remove it to install the rbmanager skill.");
                 status = 1;
                 continue;
             }
