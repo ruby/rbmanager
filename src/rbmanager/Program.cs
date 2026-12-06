@@ -17,6 +17,7 @@ internal static class Program
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ruby");
     private static string Rubies => Path.Combine(Root, "rubies");
     private static string Current => Path.Combine(Root, "current");
+    internal static string BinDir => Path.Combine(Root, "bin");
 
     internal const string ReleasesUrl = "https://github.com/ruby/rbmanager/releases";
 
@@ -95,7 +96,7 @@ internal static class Program
     {
         string self = Environment.ProcessPath
             ?? throw new InvalidOperationException("cannot determine own path");
-        string binDir = Path.Combine(Root, "bin");
+        string binDir = BinDir;
         string dest = Path.Combine(binDir, "rb.exe");
         if (!string.Equals(self, dest, StringComparison.OrdinalIgnoreCase))
         {

@@ -113,6 +113,9 @@ internal static class Skill
             Console.WriteLine("No coding agent found. Use --agent <claude|codex|agy> to set one up anyway.");
             return 0;
         }
+        if (!RbReachable())
+            Console.Error.WriteLine(
+                "warning: rb is not on PATH, so agents cannot run `rb skill show`. Run `rb setup` first.");
         int status = 0;
         foreach (Target t in targets)
         {
@@ -135,6 +138,14 @@ internal static class Skill
         if (dryRun) Console.WriteLine("Dry run, nothing was written.");
         return status;
     }
+
+    // The skill only tells agents to run `rb`. `rb setup` puts rb on PATH for
+    // new terminals only, so its install location counts as well.
+    private static bool RbReachable() =>
+        File.Exists(Path.Combine(Program.BinDir, "rb.exe"))
+        || (Environment.GetEnvironmentVariable("PATH") ?? "")
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(d => File.Exists(Path.Combine(d.Trim('"'), "rb.exe")));
 
     // The marker goes first, so a write cut short reads as Outdated and the
     // next setup repairs it, rather than as Foreign, which rb never touches.

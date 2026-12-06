@@ -213,6 +213,28 @@ public class SkillTests
         Assert.Contains("rb skill show", File.ReadAllText(Path.Combine(dir, "SKILL.md")));
     }
 
+    [Fact] // case 180: the skill is no use to an agent that cannot find rb
+    public void Setup_RbOffPath_Warns()
+    {
+        using var sb = new RbSandbox();
+        using var env = new EnvScope();
+        env.Set("PATH", sb.Home);
+
+        var (code, cap) = Run("setup", "--agent", "claude");
+        using (cap)
+        {
+            Assert.Equal(0, code);
+            Assert.Contains("rb is not on PATH", cap.Err);
+        }
+        Assert.True(File.Exists(Path.Combine(ClaudeSkill(sb.Home), "SKILL.md")));
+
+        // `rb setup` has run, but this terminal predates its PATH change.
+        Directory.CreateDirectory(Path.Combine(sb.Root, "bin"));
+        File.WriteAllText(Path.Combine(sb.Root, "bin", "rb.exe"), "");
+        (code, cap) = Run("setup", "--agent", "claude");
+        using (cap) Assert.DoesNotContain("not on PATH", cap.Err);
+    }
+
     [Fact] // case 175
     public void Show_PrintsTheGuide()
     {
