@@ -136,11 +136,13 @@ internal static class Skill
         return status;
     }
 
+    // The marker goes first, so a write cut short reads as Outdated and the
+    // next setup repairs it, rather than as Foreign, which rb never touches.
     private static void Write(Target t)
     {
         Directory.CreateDirectory(t.Dir);
-        File.WriteAllBytes(Path.Combine(t.Dir, "SKILL.md"), SkillBytes());
         File.WriteAllText(Path.Combine(t.Dir, Marker), Program.SelfVersion() + "\n");
+        File.WriteAllBytes(Path.Combine(t.Dir, "SKILL.md"), SkillBytes());
     }
 
     // Removes from every known location, not only where an agent is still

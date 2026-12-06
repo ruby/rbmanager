@@ -196,6 +196,23 @@ public class SkillTests
         Assert.Equal(["claude"], Skill.Pending());
     }
 
+    [Fact] // case 179: what a write cut short after the marker leaves behind
+    public void MarkerWithoutSkill_Outdated_SetupRepairs()
+    {
+        using var sb = new RbSandbox();
+        string dir = ClaudeSkill(sb.Home);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, Skill.Marker), "rbmanager 0.3.0\n");
+
+        var (code, cap) = Run("setup", "--agent", "claude");
+        using (cap)
+        {
+            Assert.Equal(0, code);
+            Assert.Contains(cap.OutLines, l => l.Contains(" updated "));
+        }
+        Assert.Contains("rb skill show", File.ReadAllText(Path.Combine(dir, "SKILL.md")));
+    }
+
     [Fact] // case 175
     public void Show_PrintsTheGuide()
     {
