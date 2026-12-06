@@ -40,6 +40,10 @@ public class CliE2eTests
     [InlineData("msvc", "--list", "cl")]
     [InlineData("msvc", "enable", "--vsver")]
     [InlineData("msvc", "enable", "cmd", "pwsh")]
+    [InlineData("skill")] // case 176
+    [InlineData("skill", "show", "extra")]
+    [InlineData("skill", "setup", "--agent")]
+    [InlineData("skill", "remove", "--force")]
     public void MissingRequiredArgument_Usage_Exit2(params string[] command)
     {
         using var sb = new E2eSandbox();

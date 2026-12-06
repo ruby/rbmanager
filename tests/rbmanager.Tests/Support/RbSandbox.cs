@@ -30,7 +30,14 @@ internal sealed class RbSandbox : IDisposable
         _env.Set("RBMANAGER_VC_REDIST_KEY", _vcSub);
         _env.Set("RBMANAGER_VCRUNTIME", Path.Combine(Root, "no-vcruntime140.dll"));
         _env.Set("RBMANAGER_OS_ARCH", "X64");
+        Directory.CreateDirectory(Home);
+        _env.Set("RBMANAGER_HOME", Home);
+        _env.Set("CLAUDE_CONFIG_DIR", null);
+        _env.Set("CODEX_HOME", null);
     }
+
+    // The user profile `rb skill` and the setup hint look in.
+    public string Home => Path.Combine(Root, "home");
 
     // The Runtimes key the x64 package leaves on ARM64 Windows.
     internal static void SeedVcRedist(string sub)

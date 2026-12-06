@@ -21,6 +21,20 @@ public class SetupE2eTests
         Assert.Contains(Path.Combine(sb.Root, "bin"), sb.WrittenPath());
         Assert.Contains("Installed rb to", r.Out);
         Assert.Contains("Open a new terminal", r.Out);
+        Assert.DoesNotContain("rb skill setup", r.Out);
+    }
+
+    [Fact] // case 177: setup points at `rb skill setup` and writes no skill itself
+    public void Setup_AgentPresent_HintsSkillSetup()
+    {
+        using var sb = new E2eSandbox();
+        Directory.CreateDirectory(Path.Combine(sb.Home, ".codex"));
+
+        RbResult r = sb.Run("setup");
+
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("Run `rb skill setup` to teach codex, agy how to use rb.", r.Out);
+        Assert.False(Directory.Exists(Path.Combine(sb.Home, ".agents")));
     }
 
     // case 32 (setup run from the copied exe) requires the self-contained

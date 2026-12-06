@@ -32,6 +32,10 @@ rb uninstall <version>     remove an installed ruby
 rb msvc <command...>       run a command with the MSVC build env applied
 rb msvc enable [shell]     print the MSVC build env to eval (cmd|powershell)
 rb msvc --list             list installed Visual Studio C++ toolchains
+rb skill setup             install the rbmanager skill for coding agents
+rb skill status            show where the skill is installed and if it is current
+rb skill remove            remove the skill rb installed
+rb skill show              print the guide the skill points agents at
 rb version                 print the rbmanager version (also --version, -V)
 ```
 
@@ -88,6 +92,8 @@ version, and `msvc --list` shows what is installed. Apart from
 so it cannot build extensions for an arm64 ruby.
 
 `rb msvc enable powershell | Invoke-Expression` activates the current PowerShell session, and `for /f "delims=" %L in ('rb msvc enable cmd') do @%L` does the same in cmd. The environment provides the compiler only. A gem that links a system library such as OpenSSL, zlib or libyaml also needs that library's headers and import libraries, which the mswin packages do not ship. For Rust extension gems both commands set `LIBCLANG_PATH` to the Visual Studio Llvm directory unless it is already set, and installing rustup is left to the user. When the Visual Studio install lacks the Windows SDK libraries, both commands stop and say so instead of handing back an environment that cannot link.
+
+`skill setup` teaches coding agents how to use rb and the mswin rubies. It writes an `rbmanager` skill to `%USERPROFILE%\.claude\skills` for Claude Code (or under `CLAUDE_CONFIG_DIR`) and to `%USERPROFILE%\.agents\skills`, which Codex and Antigravity read, for each agent whose configuration directory exists. `--agent <claude|codex|agy>` picks the agents instead, and `--dry-run` reports without writing. The skill only tells the agent to run `rb skill show`, which prints the guide built into rb (`skill/guide.md`), so upgrading rb updates what agents read. `skill status` reports each location as current, outdated, missing or foreign, and `skill remove` deletes only what rb installed, so a skill of the same name the user wrote is left alone. `rb setup` mentions `rb skill setup` when an agent is present but writes nothing into its configuration. Uninstalling rbmanager does not remove the skill, so run `rb skill remove` first.
 
 `version` identifies the running binary, in cargo's shape, as in
 `rbmanager 0.1.0 (9a1b2c3 2026-07-28)`. `--version` and `-V` print the
@@ -194,6 +200,7 @@ failure modes all degrade to the previous behavior.
 - `src/rbmanager/` — the version manager (C#, NativeAOT)
 - `tests/rbmanager.Tests/` — the xUnit test suite
 - `overlay/` — files layered onto every installed runtime
+- `skill/` — the agent skill and guide `rb skill` installs and prints
 - `src/rbmanager.Installer/`, `build-installer.ps1` — the rbmanager MSI
 - `winget/` — draft winget manifests
 - `docs/` — the code signing policy
