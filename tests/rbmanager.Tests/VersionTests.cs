@@ -1,19 +1,19 @@
 namespace RbManager.Tests;
 
-// Plan 4.12: the line behind `rb version`, in cargo's shape. The values come
+// The line behind `rb version`, in cargo's shape. The values come
 // from whatever the build stamped into the assembly, so these pin the
 // formatting and the degraded cases rather than a literal.
 [Trait("Category", "Unit")]
 public class VersionTests
 {
-    [Fact] // case 89
+    [Fact]
     public void Format_VersionCommitAndDate()
     {
         Assert.Equal("rbmanager 0.1.0 (9a1b2c3 2026-07-28)",
             Program.FormatVersion("0.1.0+9a1b2c3", "0.1.0.0", "2026-07-28"));
     }
 
-    [Theory] // case 90
+    [Theory]
     // No git checkout to ask: no suffix, no date, so no parenthetical.
     [InlineData("0.1.0", null, "rbmanager 0.1.0")]
     // The date is a separate attribute, so either half can go missing.
@@ -24,7 +24,7 @@ public class VersionTests
     public void Format_PartialStamps(string? informational, string? date, string expected) =>
         Assert.Equal(expected, Program.FormatVersion(informational, "0.1.0.0", date));
 
-    [Theory] // case 91
+    [Theory]
     // Without the informational version the assembly version stands in, and
     // with neither there is still a line to print.
     [InlineData(null, "0.1.0.0", "rbmanager 0.1.0.0")]
@@ -33,7 +33,7 @@ public class VersionTests
         string? informational, string? assembly, string expected) =>
         Assert.Equal(expected, Program.FormatVersion(informational, assembly, null));
 
-    [Fact] // case 92
+    [Fact]
     public void SelfVersion_ReportsThisBuild()
     {
         string line = Program.SelfVersion();

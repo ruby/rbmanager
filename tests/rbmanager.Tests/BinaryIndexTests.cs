@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace RbManager.Tests;
 
-// Plan 4.13: BinaryIndex.Parse and BinaryIndex.Pick — pure logic against
+// BinaryIndex.Parse and BinaryIndex.Pick — pure logic against
 // hand-built pages and builds, no filesystem, no network.
 [Trait("Category", "Unit")]
 public class BinaryIndexTests
@@ -29,7 +29,7 @@ public class BinaryIndexTests
         Signed = false,
     };
 
-    [Fact] // case 99: the published feed's shape round-trips
+    [Fact] // the published feed's shape round-trips
     public void Parse_PublishedShape_PopulatesEveryKey()
     {
         IndexPage page = BinaryIndex.Parse("""
@@ -73,7 +73,7 @@ public class BinaryIndexTests
         Assert.False(b.Signed);
     }
 
-    [Fact] // case 100: an rb older than the feed names itself and the remedy
+    [Fact] // an rb older than the feed names itself and the remedy
     public void Parse_UnsupportedSchema_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(
@@ -83,7 +83,7 @@ public class BinaryIndexTests
         Assert.Contains(Program.ReleasesUrl, ex.Message);
     }
 
-    [Fact] // case 101: a series tag sits on every release of the series
+    [Fact] // a series tag sits on every release of the series
     public void Pick_SeriesTag_PicksHighestVersion_RegardlessOfOrder()
     {
         Build[] builds =
@@ -97,7 +97,7 @@ public class BinaryIndexTests
             BinaryIndex.Pick(builds.Reverse(), "4", X64Host)!.Name);
     }
 
-    [Fact] // case 102: a reissue supersedes by revision, not by feed order
+    [Fact] // a reissue supersedes by revision, not by feed order
     public void Pick_SameVersion_PicksHighestRevision()
     {
         Build[] builds =
@@ -113,7 +113,7 @@ public class BinaryIndexTests
             BinaryIndex.Pick(builds.Reverse(), "4.0.5", X64Host)!.Name);
     }
 
-    [Fact] // case 103: a superseded revision stays reachable by its exact tag
+    [Fact] // a superseded revision stays reachable by its exact tag
     public void Pick_SupersededRevision_ByRevisionedTag()
     {
         Build[] builds =
@@ -127,7 +127,7 @@ public class BinaryIndexTests
             BinaryIndex.Pick(builds, "4.0.5-0", X64Host)!.Name);
     }
 
-    [Fact] // case 104: equal dev versions fall back to the commit date
+    [Fact] // equal dev versions fall back to the commit date
     public void Pick_DevSeries_PicksNewestSnapshot()
     {
         Build[] builds =
@@ -146,7 +146,7 @@ public class BinaryIndexTests
             BinaryIndex.Pick(builds.Reverse(), "4.1-dev", X64Host)!.Name);
     }
 
-    [Fact] // case 105: other platforms never resolve, even on a tag match
+    [Fact] // other platforms never resolve, even on a tag match
     public void Pick_ForeignPlatform_Filtered()
     {
         Build arm = Make("ruby-4.0.5-arm64-mswin64_140", "4.0.5",
@@ -157,7 +157,7 @@ public class BinaryIndexTests
         Assert.Equal(x64.Name, BinaryIndex.Pick([arm, x64], "4.0.5", X64Host)!.Name);
     }
 
-    [Fact] // case 106: the full package name resolves alongside the tags
+    [Fact] // the full package name resolves alongside the tags
     public void Pick_ExactName_Resolves()
     {
         Build b = Make("ruby-4.0.5-x64-mswin64_140", "4.0.5", tags: ["4.0.5", "4.0", "4"]);
@@ -166,7 +166,7 @@ public class BinaryIndexTests
         Assert.Equal(b.Name, BinaryIndex.Pick([b], "RUBY-4.0.5-X64-MSWIN64_140", X64Host)!.Name);
     }
 
-    [Fact] // case 125: arm64 hosts add x64 after their own platform
+    [Fact] // arm64 hosts add x64 after their own platform
     public void PlatformsFor_Arm64PrefersItsOwnThenX64()
     {
         Assert.Equal([BinaryIndex.Arm64, BinaryIndex.X64], Arm64Host);
@@ -183,7 +183,7 @@ public class BinaryIndexTests
         Make("ruby-3.3.11-x64-mswin64_140", "3.3.11", tags: ["3.3.11", "3.3", "3"]),
     ];
 
-    [Fact] // case 126: tags are per platform, so arm64 wins over a newer x64
+    [Fact] // tags are per platform, so arm64 wins over a newer x64
     public void Pick_Arm64Host_PrefersArm64OverNewerX64()
     {
         Assert.Equal("ruby-3.4.12-arm64-mswin64_140",
@@ -194,21 +194,21 @@ public class BinaryIndexTests
             BinaryIndex.Pick(Mixed, "3.4", X64Host)!.Name);
     }
 
-    [Fact] // case 127: a tag with no arm64 build falls back to x64
+    [Fact] // a tag with no arm64 build falls back to x64
     public void Pick_Arm64Host_FallsBackToX64()
     {
         Assert.Equal("ruby-3.3.11-x64-mswin64_140",
             BinaryIndex.Pick(Mixed, "3.3", Arm64Host)!.Name);
     }
 
-    [Fact] // case 128: a full package name bypasses the platform order
+    [Fact] // a full package name bypasses the platform order
     public void Pick_Arm64Host_FullX64NameIsTaken()
     {
         Assert.Equal("ruby-3.4.13-x64-mswin64_140",
             BinaryIndex.Pick(Mixed, "ruby-3.4.13-x64-mswin64_140", Arm64Host)!.Name);
     }
 
-    [Fact] // case 145: only the matches are ranked, so another build's version never is
+    [Fact] // only the matches are ranked, so another build's version never is
     public void Pick_RanksOnlyTheMatches()
     {
         Build[] builds = [.. Mixed, Make("ruby-head-x64-mswin64_140", "head", tags: ["head"])];
@@ -219,7 +219,7 @@ public class BinaryIndexTests
             BinaryIndex.Pick(builds, "ruby-3.3.11-x64-mswin64_140", X64Host)!.Name);
     }
 
-    [Fact] // case 129: arm64 lines first, each platform newest first
+    [Fact] // arm64 lines first, each platform newest first
     public void Available_Arm64Host_Arm64FirstThenX64()
     {
         Assert.Equal(
@@ -231,7 +231,7 @@ public class BinaryIndexTests
             BinaryIndex.Available(Mixed, Arm64Host).Select(b => b.Name).ToArray());
     }
 
-    [Fact] // case 119: the order `rb list --remote` prints, newest first
+    [Fact] // the order `rb list --remote` prints, newest first
     public void Available_NewestFirst()
     {
         Build[] builds =
@@ -250,7 +250,7 @@ public class BinaryIndexTests
             BinaryIndex.Available(builds, X64Host).Select(b => b.Name).ToArray());
     }
 
-    [Fact] // case 120: builds this rb cannot install are not offered
+    [Fact] // builds this rb cannot install are not offered
     public void Available_ForeignPlatform_Filtered()
     {
         Build[] builds =
@@ -263,7 +263,7 @@ public class BinaryIndexTests
         Assert.Equal("ruby-4.0.5-x64-mswin64_140", b.Name);
     }
 
-    [Fact] // case 107
+    [Fact]
     public void Pick_NoMatch_ReturnsNull()
     {
         Build b = Make("ruby-4.0.5-x64-mswin64_140", "4.0.5", tags: ["4.0.5", "4.0", "4"]);
@@ -271,7 +271,7 @@ public class BinaryIndexTests
         Assert.Null(BinaryIndex.Pick([b], "3.9", X64Host));
     }
 
-    [Fact] // case 108: a prerelease tag never shadows the release of a series
+    [Fact] // a prerelease tag never shadows the release of a series
     public void Pick_PrereleaseExactTagOnly()
     {
         Build[] builds =
@@ -292,7 +292,7 @@ public class BinaryIndexTests
 [Trait("Category", "Network")]
 public class BinaryIndexNetworkTests
 {
-    [SkippableFact] // case 109
+    [SkippableFact]
     public async Task PublishedIndex_ParsesAndResolvesRubyDev()
     {
         Skip.IfNot(Environment.GetEnvironmentVariable("RBMANAGER_TEST_NETWORK") == "1",

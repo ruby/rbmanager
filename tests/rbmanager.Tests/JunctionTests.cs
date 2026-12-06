@@ -2,12 +2,12 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.6: real NTFS junctions on disk. No env/console/registry state, so
+// Real NTFS junctions on disk. No env/console/registry state, so
 // these run in parallel. Junctions are mount points and need no privilege.
 [Trait("Category", "Integration")]
 public class JunctionTests
 {
-    [Fact] // case 39
+    [Fact]
     public void CreatesJunctionToExistingDir_VisibleThrough()
     {
         using var tmp = new TempDir();
@@ -23,7 +23,7 @@ public class JunctionTests
         Assert.Equal("hello", File.ReadAllText(Path.Combine(junction, "marker.txt")));
     }
 
-    [Fact] // case 40: target is normalized through Path.GetFullPath
+    [Fact] // target is normalized through Path.GetFullPath
     public void NonNormalizedTarget_IsNormalizedInLinkTarget()
     {
         using var tmp = new TempDir();
@@ -37,7 +37,7 @@ public class JunctionTests
         Assert.Equal(target, new DirectoryInfo(junction).LinkTarget);
     }
 
-    [Fact] // case 41
+    [Fact]
     public void TrailingBackslashTarget_Trimmed()
     {
         using var tmp = new TempDir();
@@ -50,7 +50,7 @@ public class JunctionTests
         Assert.Equal(target, new DirectoryInfo(junction).LinkTarget);
     }
 
-    [Fact] // case 42
+    [Fact]
     public void MissingTarget_Throws()
     {
         using var tmp = new TempDir();
@@ -61,7 +61,7 @@ public class JunctionTests
         Assert.Contains(missing, ex.Message);
     }
 
-    [Fact] // case 43
+    [Fact]
     public void SpacesAndNonAsciiTarget_RoundTrips()
     {
         using var tmp = new TempDir();
@@ -76,7 +76,7 @@ public class JunctionTests
         Assert.True(File.Exists(Path.Combine(junction, "f.txt")));
     }
 
-    [Fact] // case 44
+    [Fact]
     public void PreexistingEmptyJunctionDir_Succeeds()
     {
         using var tmp = new TempDir();
@@ -90,7 +90,7 @@ public class JunctionTests
         Assert.Equal(target, new DirectoryInfo(junction).LinkTarget);
     }
 
-    [Fact] // case 45
+    [Fact]
     public void PreexistingNonEmptyJunctionDir_Throws()
     {
         using var tmp = new TempDir();
@@ -104,7 +104,7 @@ public class JunctionTests
         Assert.Contains("cannot create junction", ex.Message);
     }
 
-    [Fact] // case 46: the SwitchTo recreate flow leaves the old target intact
+    [Fact] // the SwitchTo recreate flow leaves the old target intact
     public void RecreateToNewTarget_OldTargetContentsIntact()
     {
         using var tmp = new TempDir();

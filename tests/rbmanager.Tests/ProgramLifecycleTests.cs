@@ -3,9 +3,8 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.3: install / list / use / uninstall against a redirected root with
-// the PATH write routed to a scratch key. Serial (env vars + console). Cases
-// 17 and 20 pin 6.2 and 6.3 respectively.
+// Install / list / use / uninstall against a redirected root with
+// the PATH write routed to a scratch key. Serial (env vars + console).
 [Trait("Category", "Integration")]
 [Collection(Serial.Name)]
 public class ProgramLifecycleTests
@@ -26,7 +25,7 @@ public class ProgramLifecycleTests
         return ms.ToArray();
     }
 
-    [Fact] // case 14
+    [Fact]
     public async Task InstallLocalZip_ExtractsSwitchesAndEnsuresPath()
     {
         using var sb = new RbSandbox();
@@ -42,7 +41,7 @@ public class ProgramLifecycleTests
         Assert.Contains($"Installed {V999}", cap.Out);
     }
 
-    [Fact] // case 15
+    [Fact]
     public async Task InstallLocalZip_InjectsTrustHookByteIdentical()
     {
         using var sb = new RbSandbox();
@@ -57,7 +56,7 @@ public class ProgramLifecycleTests
         Assert.Equal(EmbeddedTrustHook(), File.ReadAllBytes(hook));
     }
 
-    [Fact] // case 16
+    [Fact]
     public async Task InstallTwice_ThrowsAlreadyInstalled_LeavesTreeIntact()
     {
         using var sb = new RbSandbox();
@@ -72,7 +71,7 @@ public class ProgramLifecycleTests
         Assert.True(File.Exists(marker)); // untouched
     }
 
-    [Fact] // case 17 (pin 6.2): install always switches current to the new one
+    [Fact] // install always switches current to the new one
     public async Task InstallSecondVersion_SwitchesCurrent()
     {
         using var sb = new RbSandbox();
@@ -85,7 +84,7 @@ public class ProgramLifecycleTests
         Assert.Equal(V410, Program.CurrentTarget());
     }
 
-    [Fact] // case 18
+    [Fact]
     public async Task InstallFromUrl_InstallsAndDeletesTempDownload()
     {
         using var sb = new RbSandbox();
@@ -101,7 +100,7 @@ public class ProgramLifecycleTests
         Assert.False(File.Exists(tempDownload)); // finally-deleted
     }
 
-    [Fact] // case 19
+    [Fact]
     public async Task InstallFromUrl_404_Throws_NoInstall_NoLeftover()
     {
         using var sb = new RbSandbox();
@@ -117,7 +116,7 @@ public class ProgramLifecycleTests
         Assert.False(File.Exists(tempDownload));
     }
 
-    [Fact] // case 20 (pin 6.3): a URL ending in '/' yields an empty temp name
+    [Fact] // a URL ending in '/' yields an empty temp name
     public async Task InstallFromUrl_EmptyFileName_Throws()
     {
         using var sb = new RbSandbox();
@@ -128,7 +127,7 @@ public class ProgramLifecycleTests
         await Assert.ThrowsAnyAsync<Exception>(() => Program.Install(server.BaseUrl));
     }
 
-    [Fact] // case 21
+    [Fact]
     public async Task InstallBadRoot_Throws_NothingInstalled()
     {
         using var sb = new RbSandbox();
@@ -141,7 +140,7 @@ public class ProgramLifecycleTests
         Assert.False(Directory.Exists(Path.Combine(sb.Rubies, "python-3.12")));
     }
 
-    [Fact] // case 22
+    [Fact]
     public void List_NoRubiesDir_PrintsNothing()
     {
         using var sb = new RbSandbox();
@@ -153,7 +152,7 @@ public class ProgramLifecycleTests
         Assert.Equal("", cap.Out);
     }
 
-    [Fact] // case 23
+    [Fact]
     public void List_TwoInstalls_OneActive_SortedAndStarred()
     {
         using var sb = new RbSandbox();
@@ -166,7 +165,7 @@ public class ProgramLifecycleTests
         Assert.Equal([$"* {V405}", $"  {V410}"], cap.OutLines);
     }
 
-    [Fact] // case 24
+    [Fact]
     public void List_NoCurrent_NoStar()
     {
         using var sb = new RbSandbox();
@@ -178,7 +177,7 @@ public class ProgramLifecycleTests
         Assert.All(cap.OutLines, line => Assert.False(line.StartsWith('*')));
     }
 
-    [Fact] // case 25
+    [Fact]
     public void Use_UniqueQuery_RetargetsAndEnsuresPath()
     {
         using var sb = new RbSandbox();
@@ -194,7 +193,7 @@ public class ProgramLifecycleTests
         Assert.Contains(Path.Combine(sb.Current, "bin"), sb.WrittenPath());
     }
 
-    [Fact] // case 26
+    [Fact]
     public void Use_Ambiguous_Throws_JunctionUnchanged()
     {
         using var sb = new RbSandbox();
@@ -207,7 +206,7 @@ public class ProgramLifecycleTests
         Assert.Equal(V405, Program.CurrentTarget());
     }
 
-    [Theory] // case 139: use warns as install does when it lands on x64
+    [Theory] // use warns as install does when it lands on x64
     [InlineData("3.3", "ruby-3.3.11-x64-mswin64_140", true)]
     [InlineData("3.4", "ruby-3.4.12-arm64-mswin64_140", false)]
     [InlineData("ruby-3.4.12-x64-mswin64_140", "ruby-3.4.12-x64-mswin64_140", false)]
@@ -229,7 +228,7 @@ public class ProgramLifecycleTests
             : "", cap.Err.TrimEnd());
     }
 
-    [Fact] // case 27
+    [Fact]
     public void Uninstall_NonActive_RemovesDir_KeepsCurrent()
     {
         using var sb = new RbSandbox();
@@ -245,7 +244,7 @@ public class ProgramLifecycleTests
         Assert.Contains($"Uninstalled {V410}", cap.Out);
     }
 
-    [Fact] // case 28
+    [Fact]
     public void Uninstall_Active_RemovesJunctionAndDir_PrintsHint()
     {
         using var sb = new RbSandbox();
@@ -261,7 +260,7 @@ public class ProgramLifecycleTests
         Assert.Contains($"Uninstalled {V405}", cap.Out);
     }
 
-    [Fact] // case 29
+    [Fact]
     public void Uninstall_Ambiguous_Throws_NothingDeleted()
     {
         using var sb = new RbSandbox();

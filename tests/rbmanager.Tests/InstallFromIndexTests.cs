@@ -3,7 +3,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.13: rb install <version|tag> through the binary index, with the
+// rb install <version|tag> through the binary index, with the
 // feed redirected to a local file via RBMANAGER_INDEX_URL and the zip
 // served by the loopback server. Serial (env vars + console).
 [Trait("Category", "Integration")]
@@ -47,7 +47,7 @@ public class InstallFromIndexTests
         return path;
     }
 
-    [Fact] // case 110
+    [Fact]
     public async Task InstallByTag_ResolvesDownloadsVerifiesAndInstalls()
     {
         using var sb = new RbSandbox();
@@ -71,7 +71,7 @@ public class InstallFromIndexTests
         Assert.False(File.Exists(Path.Combine(Path.GetTempPath(), $"{DevName}.zip")));
     }
 
-    [Fact] // case 111: signed:false warns on stderr but installs anyway
+    [Fact] // signed:false warns on stderr but installs anyway
     public async Task InstallUnsignedBuild_WarnsAndInstalls()
     {
         using var sb = new RbSandbox();
@@ -90,7 +90,7 @@ public class InstallFromIndexTests
         Assert.Contains($"warning: {DevName} is not code-signed", cap.Err);
     }
 
-    [Fact] // case 112: a checksum mismatch fails, installs nothing, cleans up
+    [Fact] // a checksum mismatch fails, installs nothing, cleans up
     public async Task InstallShaMismatch_Throws_NothingInstalled()
     {
         using var sb = new RbSandbox();
@@ -110,7 +110,7 @@ public class InstallFromIndexTests
         Assert.False(File.Exists(Path.Combine(Path.GetTempPath(), $"{DevName}.zip")));
     }
 
-    [Fact] // case 113: a non-null next chains to the following page
+    [Fact] // a non-null next chains to the following page
     public async Task InstallFromPaginatedIndex_FollowsNext()
     {
         using var sb = new RbSandbox();
@@ -129,7 +129,7 @@ public class InstallFromIndexTests
         Assert.True(Directory.Exists(Path.Combine(sb.Rubies, DevName)));
     }
 
-    [Fact] // case 114: RBMANAGER_INDEX_URL accepts a file:// URL
+    [Fact] // RBMANAGER_INDEX_URL accepts a file:// URL
     public async Task Resolve_FileUrlIndex_Works()
     {
         using var sb = new RbSandbox();
@@ -144,7 +144,7 @@ public class InstallFromIndexTests
         Assert.Equal(DevName, build.Name);
     }
 
-    [Fact] // case 115: a newer schema aborts before any resolution
+    [Fact] // a newer schema aborts before any resolution
     public async Task InstallNewerSchema_Throws()
     {
         using var sb = new RbSandbox();
@@ -161,7 +161,7 @@ public class InstallFromIndexTests
         Assert.Contains(Program.ReleasesUrl, ex.Message);
     }
 
-    [Fact] // case 116
+    [Fact]
     public async Task InstallUnknownVersion_Throws()
     {
         using var sb = new RbSandbox();
@@ -179,7 +179,7 @@ public class InstallFromIndexTests
     // own, an x64 host never sees it.
     private const string ArmDevName = "ruby-4.1.0dev-20260820-0123456789-arm64-mswin64_140";
 
-    [Theory] // case 131
+    [Theory]
     [InlineData("Arm64", ArmDevName)]
     [InlineData("X64", DevName)]
     public async Task InstallByTag_PicksTheHostsOwnPlatform(string arch, string expected)
@@ -205,7 +205,7 @@ public class InstallFromIndexTests
         Assert.Equal("", cap.Err);
     }
 
-    [Fact] // case 132: no arm64 build for the tag installs x64 with a warning
+    [Fact] // no arm64 build for the tag installs x64 with a warning
     public async Task InstallByTag_Arm64HostWithoutArm64Build_FallsBackAndWarns()
     {
         using var sb = new RbSandbox();
@@ -228,7 +228,7 @@ public class InstallFromIndexTests
             cap.Err.TrimEnd());
     }
 
-    [Fact] // case 133: a full x64 name is taken as asked, without the warning
+    [Fact] // a full x64 name is taken as asked, without the warning
     public async Task InstallByFullName_Arm64Host_TakesX64Silently()
     {
         using var sb = new RbSandbox();
@@ -250,7 +250,7 @@ public class InstallFromIndexTests
         Assert.Equal("", cap.Err);
     }
 
-    [Fact] // case 117: a missing zip path fails as a file, not as a version
+    [Fact] // a missing zip path fails as a file, not as a version
     public async Task InstallMissingZipPath_DoesNotHitTheIndex()
     {
         using var sb = new RbSandbox();

@@ -2,7 +2,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.17: rb skill setup|status|remove|show. The user profile is the
+// rb skill setup|status|remove|show. The user profile is the
 // sandbox's RBMANAGER_HOME, and an agent is present when its configuration
 // directory exists there. Serial (env vars + console).
 [Trait("Category", "Integration")]
@@ -29,7 +29,7 @@ public class SkillTests
         }
     }
 
-    [Fact] // case 166
+    [Fact]
     public void Setup_NoAgent_WritesNothing()
     {
         using var sb = new RbSandbox();
@@ -43,7 +43,7 @@ public class SkillTests
         Assert.False(Directory.Exists(AgentsSkill(sb.Home)));
     }
 
-    [Fact] // case 167
+    [Fact]
     public void Setup_DetectedAgents_CreatedThenUnchanged()
     {
         using var sb = new RbSandbox();
@@ -70,7 +70,7 @@ public class SkillTests
         }
     }
 
-    [Fact] // case 168: Antigravity alone also uses ~/.agents/skills
+    [Fact] // Antigravity alone also uses ~/.agents/skills
     public void Setup_Antigravity_UsesTheSharedAgentsDirectory()
     {
         using var sb = new RbSandbox();
@@ -82,7 +82,7 @@ public class SkillTests
         Assert.False(Directory.Exists(ClaudeSkill(sb.Home)));
     }
 
-    [Fact] // case 169
+    [Fact]
     public void Setup_HonorsClaudeConfigDir()
     {
         using var sb = new RbSandbox();
@@ -97,7 +97,7 @@ public class SkillTests
         Assert.False(Directory.Exists(ClaudeSkill(sb.Home)));
     }
 
-    [Fact] // case 170: --agent sets up an agent that is not present
+    [Fact] // --agent sets up an agent that is not present
     public void Setup_AgentOption_ForcesTheTarget()
     {
         using var sb = new RbSandbox();
@@ -110,7 +110,7 @@ public class SkillTests
         Assert.Throws<ArgumentException>(() => Skill.ParseOptions(["--agent", "cursor"]));
     }
 
-    [Fact] // case 171: an edited (or older) skill is outdated and setup restores it
+    [Fact] // an edited (or older) skill is outdated and setup restores it
     public void EditedSkill_Outdated_SetupUpdates()
     {
         using var sb = new RbSandbox();
@@ -131,7 +131,7 @@ public class SkillTests
         Assert.Equal(original, File.ReadAllText(skill));
     }
 
-    [Fact] // case 172: a skill rb did not write is never touched
+    [Fact] // a skill rb did not write is never touched
     public void ForeignSkill_LeftAlone()
     {
         using var sb = new RbSandbox();
@@ -154,7 +154,7 @@ public class SkillTests
         Assert.Equal("mine", File.ReadAllText(Path.Combine(dir, "SKILL.md")));
     }
 
-    [Fact] // case 173: remove reaches agents no longer present, --dry-run writes nothing
+    [Fact] // remove reaches agents no longer present, --dry-run writes nothing
     public void Remove_DeletesOwnSkills()
     {
         using var sb = new RbSandbox();
@@ -174,7 +174,7 @@ public class SkillTests
         Assert.False(Directory.Exists(ClaudeSkill(sb.Home)));
     }
 
-    [Fact] // case 174
+    [Fact]
     public void Status_ReportsEachLocation()
     {
         using var sb = new RbSandbox();
@@ -189,7 +189,7 @@ public class SkillTests
         Assert.Equal(["claude"], Skill.Pending());
     }
 
-    [Fact] // case 178: an unreadable skill never fails the `rb setup` hint
+    [Fact] // an unreadable skill never fails the `rb setup` hint
     public void Pending_UnreadableSkill_IsNotPending()
     {
         using var sb = new RbSandbox();
@@ -204,7 +204,7 @@ public class SkillTests
         Assert.Equal(["claude"], Skill.Pending());
     }
 
-    [Fact] // case 179: what a write cut short after the marker leaves behind
+    [Fact] // what a write cut short after the marker leaves behind
     public void MarkerWithoutSkill_Outdated_SetupRepairs()
     {
         using var sb = new RbSandbox();
@@ -221,7 +221,7 @@ public class SkillTests
         Assert.Contains("rb skill show", File.ReadAllText(Path.Combine(dir, "SKILL.md")));
     }
 
-    [Fact] // case 180: the skill is no use to an agent that cannot find rb
+    [Fact] // the skill is no use to an agent that cannot find rb
     public void Setup_RbOffPath_Warns()
     {
         using var sb = new RbSandbox();
@@ -243,14 +243,14 @@ public class SkillTests
         using (cap) Assert.DoesNotContain("not on PATH", cap.Err);
     }
 
-    [Fact] // case 181: builds from CRLF and LF checkouts embed the same skill
+    [Fact] // builds from CRLF and LF checkouts embed the same skill
     public void EmbeddedSkill_HasLfLineEndings()
     {
         Assert.DoesNotContain('\r', Skill.Resource("skill/SKILL.md"));
         Assert.DoesNotContain('\r', Skill.Resource("skill/guide.md"));
     }
 
-    [Fact] // case 175
+    [Fact]
     public void Show_PrintsTheGuide()
     {
         using var sb = new RbSandbox();

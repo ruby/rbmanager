@@ -2,7 +2,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.10: Msvc against a real Visual Studio install. Opt-in: each test
+// Msvc against a real Visual Studio install. Opt-in: each test
 // skips (rather than fails) when no MSVC toolchain is discoverable, so the
 // suite is safe to run anywhere but only asserts on a VS machine.
 [Trait("Category", "RequiresVS")]
@@ -10,7 +10,7 @@ public class MsvcVsTests
 {
     private static string? RealVsDevCmd() => Msvc.LocateVsDevCmd();
 
-    [SkippableFact] // case 72
+    [SkippableFact]
     public void LocateVsDevCmd_ReturnsExistingBat()
     {
         string? bat = RealVsDevCmd();
@@ -18,7 +18,7 @@ public class MsvcVsTests
         Assert.True(File.Exists(bat));
     }
 
-    [SkippableFact] // case 73
+    [SkippableFact]
     public void ActivatedDelta_IncludesCompilerEnvironment()
     {
         string? bat = RealVsDevCmd();
@@ -32,7 +32,7 @@ public class MsvcVsTests
         Assert.True(delta.ContainsKey("PATH"));
     }
 
-    [SkippableFact] // case 74
+    [SkippableFact]
     public void Exec_Cl_RunsCompiler()
     {
         Skip.If(RealVsDevCmd() is null, "no Visual Studio C++ toolchain installed");
@@ -44,7 +44,7 @@ public class MsvcVsTests
         Assert.Contains("Microsoft", r.Err);
     }
 
-    [SkippableFact] // case 83: --vsver resolves the newest install of that year
+    [SkippableFact] // --vsver resolves the newest install of that year
     public void LocateVsDevCmd_PerYear_ResolvesMatchingInstall()
     {
         var installs = Msvc.Installs();
@@ -60,7 +60,7 @@ public class MsvcVsTests
         }
     }
 
-    [SkippableFact] // case 84
+    [SkippableFact]
     public void List_MarksDefaultAndPrintsYears()
     {
         var installs = Msvc.Installs();
@@ -78,7 +78,7 @@ public class MsvcVsTests
             Assert.Contains(install.Path, line);
     }
 
-    [SkippableFact] // case 85: the passthrough with an installed year still finds cl
+    [SkippableFact] // the passthrough with an installed year still finds cl
     public void Exec_WithVsVer_RunsCompiler()
     {
         var installs = Msvc.Installs();

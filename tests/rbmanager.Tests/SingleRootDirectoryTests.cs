@@ -2,8 +2,8 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.1: Program.SingleRootDirectory — pure zip inspection, no filesystem
-// state beyond the fixture zip. Cases 4 and 6 pin known limitations: a
+// Program.SingleRootDirectory — pure zip inspection, no filesystem
+// state beyond the fixture zip. Two tests pin known limitations: a
 // root-level file and backslash-separated
 // entry names are both treated as extra roots.
 [Trait("Category", "Unit")]
@@ -11,7 +11,7 @@ public class SingleRootDirectoryTests
 {
     private const string Root = "ruby-4.0.5-x64-mswin64_140";
 
-    [Fact] // case 1
+    [Fact]
     public void SingleRubyRoot_ReturnsRootName()
     {
         using var tmp = new TempDir();
@@ -21,7 +21,7 @@ public class SingleRootDirectoryTests
         Assert.Equal(Root, Program.SingleRootDirectory(zip));
     }
 
-    [Fact] // case 2
+    [Fact]
     public void NonRubyRoot_Throws()
     {
         using var tmp = new TempDir();
@@ -31,7 +31,7 @@ public class SingleRootDirectoryTests
         Assert.Equal("unexpected root directory 'python-3.12' (want ruby-*)", ex.Message);
     }
 
-    [Fact] // case 3
+    [Fact]
     public void TwoRoots_Throws()
     {
         using var tmp = new TempDir();
@@ -43,7 +43,7 @@ public class SingleRootDirectoryTests
         Assert.Contains("must contain a single root directory", ex.Message);
     }
 
-    [Fact] // case 4 (pin 6.4): a root-level file counts as a second root
+    [Fact] // a root-level file counts as a second root
     public void RootLevelFile_CountsAsSecondRoot_Throws()
     {
         using var tmp = new TempDir();
@@ -53,7 +53,7 @@ public class SingleRootDirectoryTests
         Assert.Contains("must contain a single root directory", ex.Message);
     }
 
-    [Fact] // case 5
+    [Fact]
     public void EmptyZip_Throws()
     {
         using var tmp = new TempDir();
@@ -63,7 +63,7 @@ public class SingleRootDirectoryTests
         Assert.Contains("must contain a single root directory", ex.Message);
     }
 
-    [Fact] // case 6 (pin 6.4): backslash separators are not recognized, so a
+    [Fact] // backslash separators are not recognized, so a
            // single-root tree written with '\' looks like many roots.
     public void BackslashSeparators_NotTreatedAsSeparators_Throws()
     {
