@@ -2,12 +2,12 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.4: rb setup driven end to end through the built exe. Redirection is
+// rb setup driven end to end through the built exe. Redirection is
 // passed to the child, so the real PATH and %LOCALAPPDATA% stay untouched.
 [Trait("Category", "E2E")]
 public class SetupE2eTests
 {
-    [Fact] // case 31
+    [Fact]
     public void Setup_CopiesSelfOntoPathAndEnsuresPath()
     {
         using var sb = new E2eSandbox();
@@ -21,13 +21,27 @@ public class SetupE2eTests
         Assert.Contains(Path.Combine(sb.Root, "bin"), sb.WrittenPath());
         Assert.Contains("Installed rb to", r.Out);
         Assert.Contains("Open a new terminal", r.Out);
+        Assert.DoesNotContain("rb skill setup", r.Out);
     }
 
-    // case 32 (setup run from the copied exe) requires the self-contained
+    [Fact] // setup points at `rb skill setup` and writes no skill itself
+    public void Setup_AgentPresent_HintsSkillSetup()
+    {
+        using var sb = new E2eSandbox();
+        Directory.CreateDirectory(Path.Combine(sb.Home, ".codex"));
+
+        RbResult r = sb.Run("setup");
+
+        Assert.Equal(0, r.ExitCode);
+        Assert.Contains("Run `rb skill setup` to teach codex, agy how to use rb.", r.Out);
+        Assert.False(Directory.Exists(Path.Combine(sb.Home, ".agents")));
+    }
+
+    // Running setup from the copied exe requires the self-contained
     // single-file artifact; the framework-dependent Debug apphost cannot run
     // without rb.dll beside it. It lives in PublishE2eTests (opt-in).
 
-    [Fact] // case 33: an existing bin\rb.exe is overwritten
+    [Fact] // an existing bin\rb.exe is overwritten
     public void Setup_OverwritesExistingBinExe()
     {
         using var sb = new E2eSandbox();

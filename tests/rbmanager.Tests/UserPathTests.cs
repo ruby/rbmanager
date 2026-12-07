@@ -3,7 +3,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.7: UserPath.Ensure against a scratch registry key with broadcast
+// UserPath.Ensure against a scratch registry key with broadcast
 // suppressed. Exercises value-kind preservation, unexpanded %VAR% retention,
 // idempotency, and segment trimming without touching the real user PATH.
 [Trait("Category", "Integration")]
@@ -14,7 +14,7 @@ public class UserPathTests
     private static string? RawPath(RegistryKey key) =>
         key.GetValue("Path", null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
 
-    [Fact] // case 48
+    [Fact]
     public void NoPathValue_CreatesEntryAsExpandString()
     {
         using var reg = new ScratchRegistryKey();
@@ -25,7 +25,7 @@ public class UserPathTests
         Assert.Equal(RegistryValueKind.ExpandString, reg.Key.GetValueKind("Path"));
     }
 
-    [Fact] // case 49
+    [Fact]
     public void ExistingRegSz_AppendsAndKeepsKind()
     {
         using var reg = new ScratchRegistryKey();
@@ -37,7 +37,7 @@ public class UserPathTests
         Assert.Equal(RegistryValueKind.String, reg.Key.GetValueKind("Path"));
     }
 
-    [Fact] // case 50
+    [Fact]
     public void ExistingExpandSz_KeepsKindAndUnexpandedVars()
     {
         using var reg = new ScratchRegistryKey();
@@ -49,7 +49,7 @@ public class UserPathTests
         Assert.Equal(RegistryValueKind.ExpandString, reg.Key.GetValueKind("Path"));
     }
 
-    [Fact] // case 51
+    [Fact]
     public void EntryAlreadyPresentExact_Unchanged()
     {
         using var reg = new ScratchRegistryKey();
@@ -61,7 +61,7 @@ public class UserPathTests
         Assert.Equal(existing, RawPath(reg.Key));
     }
 
-    [Fact] // case 52
+    [Fact]
     public void EntryPresentDifferentCase_Unchanged()
     {
         using var reg = new ScratchRegistryKey();
@@ -73,7 +73,7 @@ public class UserPathTests
         Assert.Equal(existing, RawPath(reg.Key));
     }
 
-    [Fact] // case 53
+    [Fact]
     public void EntryPresentWithWhitespaceAndEmptySegments_Unchanged()
     {
         using var reg = new ScratchRegistryKey();
@@ -85,7 +85,7 @@ public class UserPathTests
         Assert.Equal(existing, RawPath(reg.Key));
     }
 
-    [Fact] // case 54
+    [Fact]
     public void TrailingSemicolons_TrimmedBeforeAppend()
     {
         using var reg = new ScratchRegistryKey();
@@ -96,7 +96,7 @@ public class UserPathTests
         Assert.Equal($@"C:\a;{Entry}", RawPath(reg.Key));
     }
 
-    [Fact] // case 55
+    [Fact]
     public void EmptyExistingValue_NoLeadingSemicolon()
     {
         using var reg = new ScratchRegistryKey();

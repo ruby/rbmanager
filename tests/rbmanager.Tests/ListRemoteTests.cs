@@ -41,7 +41,7 @@ public class ListRemoteTests
         env.Set("RBMANAGER_INDEX_URL", path);
     }
 
-    [Fact] // case 121: name, channel, platform and the tags `install` accepts
+    [Fact] // name, channel, platform and the tags `install` accepts
     public async Task ListsBuildsNewestFirstInColumns()
     {
         using var sb = new RbSandbox();
@@ -63,7 +63,7 @@ public class ListRemoteTests
             cap.OutLines);
     }
 
-    [Fact] // case 130: an arm64 host lists its own builds first, then x64
+    [Fact] // an arm64 host lists its own builds first, then x64
     public async Task Arm64Host_ListsArm64ThenX64()
     {
         using var sb = new RbSandbox();
@@ -86,7 +86,7 @@ public class ListRemoteTests
             cap.OutLines);
     }
 
-    [Theory] // case 146: an override naming no Architecture stops and names the variable
+    [Theory] // an override naming no Architecture stops and names the variable
     [InlineData("arm64ec")]
     [InlineData("99")]
     public async Task UnknownOsArchOverride_Throws(string arch)
@@ -102,7 +102,7 @@ public class ListRemoteTests
         Assert.Contains($"'{arch}'", ex.Message);
     }
 
-    [Fact] // case 122: an index with nothing for this platform is not an error
+    [Fact] // an index with nothing for this platform is not an error
     public async Task NoBuildsForThePlatform_NotesOnStderr_Exit0()
     {
         using var sb = new RbSandbox();
@@ -119,7 +119,7 @@ public class ListRemoteTests
         Assert.Contains($"no {BinaryIndex.X64} builds", cap.Err);
     }
 
-    [Fact] // case 123: an index this rb does not understand fails here too
+    [Fact] // an index this rb does not understand fails here too
     public async Task UnsupportedSchema_Throws()
     {
         using var sb = new RbSandbox();

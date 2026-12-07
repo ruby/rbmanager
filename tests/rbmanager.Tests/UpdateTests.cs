@@ -3,7 +3,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.16: rb install --update [<series>]. Installed rubies are seeded
+// rb install --update [<series>]. Installed rubies are seeded
 // directories, the feed is a local file, and the one package an update
 // downloads comes from the loopback server. Every other entry points at
 // an unreachable URL, so an unexpected download fails the test. Serial
@@ -75,7 +75,7 @@ public class UpdateTests
         public void Dispose() => _server.Dispose();
     }
 
-    [Theory] // case 151
+    [Theory]
     [InlineData(V408, "4.0", BinaryIndex.X64)]
     [InlineData("ruby-4.0.5-1-arm64-mswin64_140", "4.0", BinaryIndex.Arm64)]
     [InlineData(Dev0821, "4.1-dev", BinaryIndex.X64)]
@@ -90,7 +90,7 @@ public class UpdateTests
         Assert.Equal(platform, f?.Platform);
     }
 
-    [Fact] // case 152
+    [Fact]
     public void Follow_RanksReissuesAndSnapshotsAsTheIndexDoes()
     {
         static Program.Followed F(string name) => Program.Follow(name)!;
@@ -101,7 +101,7 @@ public class UpdateTests
         Assert.True(F(Dev0821).Rank.CompareTo(F(Dev0820).Rank) > 0);
     }
 
-    [Fact] // case 153
+    [Fact]
     public async Task UpdateAll_InstallsNextToTheOld_AndMovesCurrent()
     {
         using var sb = new RbSandbox();
@@ -123,7 +123,7 @@ public class UpdateTests
         Assert.Contains($"Kept {V408} (run `rb uninstall {V408}` to remove it)", cap.Out);
     }
 
-    [Fact] // case 154
+    [Fact]
     public async Task UpdateAll_AlreadyNewest_DownloadsNothing()
     {
         using var sb = new RbSandbox();
@@ -139,7 +139,7 @@ public class UpdateTests
         Assert.Equal($"{V409} is up to date", cap.Out.TrimEnd());
     }
 
-    [Fact] // case 155
+    [Fact]
     public async Task UpdateSeries_LeavesOtherSeriesAndTheirCurrentAlone()
     {
         using var sb = new RbSandbox();
@@ -160,7 +160,7 @@ public class UpdateTests
         Assert.DoesNotContain("Open a new terminal", cap.Out);
     }
 
-    [Fact] // case 156: an x64 ruby on ARM64 stays x64
+    [Fact] // an x64 ruby on ARM64 stays x64
     public async Task UpdateAll_Arm64Host_KeepsTheInstalledPlatform()
     {
         using var sb = new RbSandbox();
@@ -181,7 +181,7 @@ public class UpdateTests
         Assert.Equal("", cap.Err);
     }
 
-    [Fact] // case 157: a hand-installed build newer than the index is not downgraded
+    [Fact] // a hand-installed build newer than the index is not downgraded
     public async Task UpdateAll_InstalledNewerThanTheIndex_IsUpToDate()
     {
         const string v4010 = "ruby-4.0.10-x64-mswin64_140";
@@ -199,7 +199,7 @@ public class UpdateTests
         Assert.Contains($"{v4010} is up to date", cap.Out);
     }
 
-    [Fact] // case 158
+    [Fact]
     public async Task UpdateAll_DevSnapshot_MovesToTheNewestOfItsSeries()
     {
         using var sb = new RbSandbox();
@@ -218,7 +218,7 @@ public class UpdateTests
         Assert.Contains($"warning: {Dev0821} is not code-signed", cap.Err);
     }
 
-    [Fact] // case 159: a series with no index build for a platform is skipped
+    [Fact] // a series with no index build for a platform is skipped
     public async Task UpdateAll_NoBuildForAPlatform_WarnsAndUpdatesTheRest()
     {
         const string x86 = "ruby-4.0.8-x86-mswin64_140";
@@ -236,7 +236,7 @@ public class UpdateTests
         Assert.Contains("warning: the binary index has no x86-mswin64_140 build of 4.0", cap.Err);
     }
 
-    [Fact] // case 160
+    [Fact]
     public async Task UpdateSeries_NothingInstalledFollowsIt_Throws()
     {
         using var sb = new RbSandbox();
@@ -262,7 +262,7 @@ public class UpdateTests
 
     private const string Dev1226 = "ruby-4.2.0dev-20261226-cccccccccc-x64-mswin64_140";
 
-    [Theory] // case 163: ruby-dev moves on to the next dev series
+    [Theory] // ruby-dev moves on to the next dev series
     [InlineData(null)]
     [InlineData("ruby-dev")]
     public async Task Update_RecordedRubyDev_FollowsItAcrossSeries(string? series)
@@ -285,7 +285,7 @@ public class UpdateTests
         Assert.Equal("ruby-dev", RecordedTag(sb, Dev1226));
     }
 
-    [Fact] // case 164: a named series stays within itself, even for a ruby installed as `4`
+    [Fact] // a named series stays within itself, even for a ruby installed as `4`
     public async Task UpdateSeries_RecordedMajorTag_StaysWithinTheSeries()
     {
         using var sb = new RbSandbox();
@@ -305,7 +305,7 @@ public class UpdateTests
         Assert.Null(RecordedTag(sb, V409));
     }
 
-    [Fact] // case 165: `current` on an older ruby of the series was chosen by `rb use`
+    [Fact] // `current` on an older ruby of the series was chosen by `rb use`
     public async Task UpdateAll_CurrentPinnedToAnOlderPatch_Stays()
     {
         const string v407 = "ruby-4.0.7-x64-mswin64_140";
@@ -325,7 +325,7 @@ public class UpdateTests
         Assert.Equal(v407, Program.CurrentTarget());
     }
 
-    [Fact] // case 161: a prerelease follows no series
+    [Fact] // a prerelease follows no series
     public async Task UpdateAll_NothingFollowsASeries_ExitsZero()
     {
         using var sb = new RbSandbox();

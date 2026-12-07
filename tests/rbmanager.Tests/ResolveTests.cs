@@ -2,9 +2,9 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.2: Program.Resolve over a seeded rubies directory. Serial because it
-// redirects the install root via RBMANAGER_ROOT. Case 12 pins 6.1: an exact
-// match has no precedence over a substring match.
+// Program.Resolve over a seeded rubies directory. Serial because it
+// redirects the install root via RBMANAGER_ROOT. One test pins a known
+// limitation: an exact match has no precedence over a substring match.
 [Trait("Category", "Integration")]
 [Collection(Serial.Name)]
 public class ResolveTests
@@ -12,7 +12,7 @@ public class ResolveTests
     private const string V405 = "ruby-4.0.5-x64-mswin64_140";
     private const string V410 = "ruby-4.1.0-x64-mswin64_140";
 
-    [Fact] // case 7
+    [Fact]
     public void ExactFullName()
     {
         using var sb = new RbSandbox();
@@ -20,7 +20,7 @@ public class ResolveTests
         Assert.Equal(V405, Program.Resolve(V405));
     }
 
-    [Fact] // case 8
+    [Fact]
     public void UniqueSubstring()
     {
         using var sb = new RbSandbox();
@@ -28,7 +28,7 @@ public class ResolveTests
         Assert.Equal(V405, Program.Resolve("4.0.5"));
     }
 
-    [Fact] // case 9
+    [Fact]
     public void CaseInsensitiveSubstring()
     {
         using var sb = new RbSandbox();
@@ -36,7 +36,7 @@ public class ResolveTests
         Assert.Equal(V405, Program.Resolve("RUBY-4.0"));
     }
 
-    [Fact] // case 10
+    [Fact]
     public void NoMatch_Throws()
     {
         using var sb = new RbSandbox();
@@ -45,7 +45,7 @@ public class ResolveTests
         Assert.Equal("no installed ruby matches '9.9'", ex.Message);
     }
 
-    [Fact] // case 11: ambiguous match lists both in sorted order
+    [Fact] // ambiguous match lists both in sorted order
     public void AmbiguousSubstring_ListsSortedMatches()
     {
         using var sb = new RbSandbox();
@@ -54,7 +54,7 @@ public class ResolveTests
         Assert.Equal($"'4.' is ambiguous: {V405}, {V410}", ex.Message);
     }
 
-    [Fact] // case 12 (pin 6.1): exact match still ambiguous vs a superstring
+    [Fact] // exact match still ambiguous vs a superstring
     public void ExactNameThatIsSubstringOfAnother_IsAmbiguous()
     {
         const string a = "ruby-3.4.0-x64-mswin64_140";
@@ -67,7 +67,7 @@ public class ResolveTests
         Assert.Contains(b, ex.Message);
     }
 
-    [Fact] // case 13: no rubies directory behaves as empty
+    [Fact] // no rubies directory behaves as empty
     public void NoRubiesDirectory_NoMatch()
     {
         using var sb = new RbSandbox(); // nothing seeded, rubies dir absent
@@ -125,7 +125,7 @@ public class ResolveTests
         Assert.Contains("is ambiguous", ex.Message);
     }
 
-    // Plan 4.15: preferNative, which `use` passes, on an ARM64 host.
+    // preferNative, which `use` passes, on an ARM64 host.
 
     private const string A3412 = "ruby-3.4.12-arm64-mswin64_140";
     private const string X3412 = "ruby-3.4.12-x64-mswin64_140";
@@ -139,7 +139,7 @@ public class ResolveTests
         return env;
     }
 
-    [Fact] // case 134: an arm64 match hides the x64 ones, even a newer version
+    [Fact] // an arm64 match hides the x64 ones, even a newer version
     public void PreferNative_Arm64Host_Arm64HidesX64()
     {
         using var sb = new RbSandbox();
@@ -149,7 +149,7 @@ public class ResolveTests
         Assert.Equal(A3412, Program.Resolve("3.4", preferNative: true));
     }
 
-    [Fact] // case 135: without an arm64 match the x64 ones resolve as before
+    [Fact] // without an arm64 match the x64 ones resolve as before
     public void PreferNative_Arm64Host_FallsBackToX64()
     {
         using var sb = new RbSandbox();
@@ -158,7 +158,7 @@ public class ResolveTests
         Assert.Equal(X3311, Program.Resolve("3.3", preferNative: true));
     }
 
-    [Fact] // case 136: a full x64 name is still that build
+    [Fact] // a full x64 name is still that build
     public void PreferNative_Arm64Host_FullX64Name()
     {
         using var sb = new RbSandbox();
@@ -167,7 +167,7 @@ public class ResolveTests
         Assert.Equal(X3412, Program.Resolve(X3412, preferNative: true));
     }
 
-    [Fact] // case 137: the preference never decides between arm64 builds
+    [Fact] // the preference never decides between arm64 builds
     public void PreferNative_Arm64Host_Arm64VersionsStayAmbiguous()
     {
         using var sb = new RbSandbox();
@@ -179,7 +179,7 @@ public class ResolveTests
             $"'3.4.1' is ambiguous: ruby-3.4.11-arm64-mswin64_140, {A3412}", ex.Message);
     }
 
-    [Fact] // case 147: across platforms the exact version beats the platform order
+    [Fact] // across platforms the exact version beats the platform order
     public void PreferNative_Arm64Host_ExactVersionBeatsPlatform()
     {
         const string x341 = "ruby-3.4.1-x64-mswin64_140";
@@ -190,7 +190,7 @@ public class ResolveTests
         Assert.Equal(A3412, Program.Resolve("3.4.12", preferNative: true));
     }
 
-    [Fact] // case 148: within one platform an exact version is still ambiguous
+    [Fact] // within one platform an exact version is still ambiguous
     public void PreferNative_SinglePlatform_ExactVersionStaysAmbiguous()
     {
         const string x341 = "ruby-3.4.1-x64-mswin64_140";
@@ -205,7 +205,7 @@ public class ResolveTests
         Assert.Equal($"'3.4.1' is ambiguous: {x341}, {X3412}", ex.Message);
     }
 
-    [Fact] // case 138: x64 hosts, and uninstall's resolution, are unchanged
+    [Fact] // x64 hosts, and uninstall's resolution, are unchanged
     public void PreferNative_X64HostOrNotPreferred_StaysAmbiguous()
     {
         using var sb = new RbSandbox();

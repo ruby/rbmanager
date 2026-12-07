@@ -112,7 +112,7 @@ public class VcRedistTests
         Assert.True(VcRedist.IsInstalled("x64"));
     }
 
-    [Theory] // case 140: arm64 rubies need the ARM64 runtime, the rest x64
+    [Theory] // arm64 rubies need the ARM64 runtime, the rest x64
     [InlineData("ruby-3.4.12-arm64-mswin64_140", "ARM64")]
     [InlineData(BinaryIndex.Arm64, "ARM64")]
     [InlineData("ruby-3.4.12-x64-mswin64_140", "x64")]
@@ -136,7 +136,7 @@ public class VcRedistTests
         Assert.Contains($"VC++ Redistributable {Version} is already installed", cap.Out);
     }
 
-    [Fact] // case 141: on ARM64 setup needs both runtimes
+    [Fact] // on ARM64 setup needs both runtimes
     public async Task Ensure_Arm64Host_BothRuntimes_ReturnsZero()
     {
         using var key = new ScratchRegistryKey();
@@ -150,7 +150,7 @@ public class VcRedistTests
         Assert.Contains("is already installed", cap.Out);
     }
 
-    [Fact] // case 142: an x64-only runtime on ARM64 offers the x64 package
+    [Fact] // an x64-only runtime on ARM64 offers the x64 package
     public async Task Ensure_Arm64Host_MissingArm64Runtime_Offers()
     {
         using var key = new ScratchRegistryKey();
@@ -165,7 +165,7 @@ public class VcRedistTests
         Assert.Contains("vc_redist.x64.exe", cap.Out);
     }
 
-    [Fact] // case 149: on ARM64 the DLL does not stand in for the ARM64 runtime
+    [Fact] // on ARM64 the DLL does not stand in for the ARM64 runtime
     public async Task Ensure_Arm64Host_DllPresent_StillOffersArm64()
     {
         using var key = new ScratchRegistryKey();
@@ -183,7 +183,7 @@ public class VcRedistTests
         Assert.DoesNotContain("already present", cap.Out);
     }
 
-    [Fact] // case 150: nor for either runtime of a ruby installed or used there
+    [Fact] // nor for either runtime of a ruby installed or used there
     public void WarnIfMissing_Arm64Host_DllPresent_StillWarns()
     {
         using var key = new ScratchRegistryKey();
@@ -264,7 +264,7 @@ public class VcRedistTests
         Assert.Equal("", cap.Err);
     }
 
-    [Fact] // case 143: an arm64 ruby is checked against the ARM64 runtime
+    [Fact] // an arm64 ruby is checked against the ARM64 runtime
     public void WarnIfMissing_Arm64Ruby_ChecksArm64Runtime()
     {
         using var key = new ScratchRegistryKey();

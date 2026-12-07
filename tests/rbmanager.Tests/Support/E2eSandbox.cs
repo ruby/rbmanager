@@ -27,8 +27,15 @@ internal sealed class E2eSandbox : IDisposable
             ["RBMANAGER_VC_REDIST_KEY"] = _vcSub,
             ["RBMANAGER_VCRUNTIME"] = Path.Combine(Root, "no-vcruntime140.dll"),
             ["RBMANAGER_OS_ARCH"] = "X64",
+            ["RBMANAGER_HOME"] = Home,
+            ["CLAUDE_CONFIG_DIR"] = "",
+            ["CODEX_HOME"] = "",
         };
+        Directory.CreateDirectory(Home);
     }
+
+    // The user profile `rb skill` and the setup hint look in.
+    public string Home => Path.Combine(Root, "home");
 
     // Blanks the x64 pin, so the child reads the real OSArchitecture.
     // Dropping the key would pass on whatever the test process inherited.

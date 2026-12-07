@@ -17,6 +17,7 @@ internal static class Program
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ruby");
     private static string Rubies => Path.Combine(Root, "rubies");
     private static string Current => Path.Combine(Root, "current");
+    internal static string BinDir => Path.Combine(Root, "bin");
 
     internal const string ReleasesUrl = "https://github.com/ruby/rbmanager/releases";
 
@@ -44,6 +45,7 @@ internal static class Program
                 // through as the user's command line.
                 ["msvc", .. var rest] =>
                     Msvc.Parse(rest) is { } msvc ? Msvc.Dispatch(msvc) : Usage(),
+                ["skill", .. var rest] => Skill.Dispatch(rest) ?? Usage(),
                 _ => Usage(),
             };
         }
@@ -74,7 +76,13 @@ internal static class Program
               msvc enable [shell]    print the MSVC build env to eval (cmd|powershell)
               msvc --list            list installed Visual Studio C++ toolchains
                                      (msvc and msvc enable accept --vsver <year>)
-              version                print the rbmanager version
+              skill setup            install the rbmanager skill for the coding agents
+                                     found here (claude, codex, agy)
+              skill status           show where the skill is installed and if it is current
+              skill remove           remove the skill rb installed
+                                     (setup and remove accept --agent <name>, --dry-run)
+              skill show             print the guide the skill points agents at
+              version               print the rbmanager version
                                      (also --version, -V)
             """);
         return 2;
@@ -88,7 +96,7 @@ internal static class Program
     {
         string self = Environment.ProcessPath
             ?? throw new InvalidOperationException("cannot determine own path");
-        string binDir = Path.Combine(Root, "bin");
+        string binDir = BinDir;
         string dest = Path.Combine(binDir, "rb.exe");
         if (!string.Equals(self, dest, StringComparison.OrdinalIgnoreCase))
         {
@@ -98,6 +106,11 @@ internal static class Program
         UserPath.Ensure(binDir);
         Console.WriteLine($"Installed rb to {dest}");
         Console.WriteLine("Open a new terminal to pick up PATH changes.");
+        // Writing into another tool's configuration is left to an explicit
+        // `rb skill setup`; setup only points at it.
+        if (Skill.Pending() is { Length: > 0 } agents)
+            Console.WriteLine(
+                $"Run `rb skill setup` to teach {string.Join(", ", agents)} how to use rb.");
         return await VcRedist.Ensure(assumeYes);
     }
 

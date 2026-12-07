@@ -2,7 +2,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.9: Msvc activation exercised with a stub VsDevCmd.bat, so no real
+// Msvc activation exercised with a stub VsDevCmd.bat, so no real
 // Visual Studio is needed. Serial (env vars, console, the Msvc.VsWhere
 // static). The stub is invoked by ActivatedDelta as
 // `cmd /s /c "call "stub" -arch=... -no_logo && set"`.
@@ -57,7 +57,7 @@ public class MsvcActivationTests
         return (dir + "\\", version + "\\");
     }
 
-    [Fact] // case 61
+    [Fact]
     public void ActivatedDelta_ReportsAddedAndChangedOnly()
     {
         using var tmp = new TempDir();
@@ -70,7 +70,7 @@ public class MsvcActivationTests
         Assert.False(delta.ContainsKey("SystemRoot")); // inherited, unchanged
     }
 
-    [Fact] // case 62
+    [Fact]
     public void ActivatedDelta_DetectsChangedPreexistingVar()
     {
         using var tmp = new TempDir();
@@ -81,7 +81,7 @@ public class MsvcActivationTests
         Assert.Equal("new", Delta(bat)["RB_PRE"]);
     }
 
-    [Fact] // case 63
+    [Fact]
     public void ActivatedDelta_SplitsOnFirstEqualsOnly()
     {
         using var tmp = new TempDir();
@@ -90,7 +90,7 @@ public class MsvcActivationTests
         Assert.Equal("a=b=c", Delta(bat)["RB_EQ"]);
     }
 
-    [Fact] // case 64
+    [Fact]
     public void ActivatedDelta_NonZeroExit_Throws()
     {
         using var tmp = new TempDir();
@@ -101,7 +101,7 @@ public class MsvcActivationTests
         Assert.Equal("VsDevCmd activation failed", ex.Message);
     }
 
-    [Fact] // case 65 (PowerShell)
+    [Fact]
     public void Enable_PowerShell_AssignmentsThenUnset()
     {
         using var tmp = new TempDir();
@@ -116,7 +116,7 @@ public class MsvcActivationTests
         Assert.Equal(PwshUnset, cap.OutLines[^1]);
     }
 
-    [Fact] // case 65 (cmd)
+    [Fact]
     public void Enable_Cmd_AssignmentsThenUnset()
     {
         using var tmp = new TempDir();
@@ -131,7 +131,7 @@ public class MsvcActivationTests
         Assert.Equal(CmdUnset, cap.OutLines[^1]);
     }
 
-    [Fact] // case 66: no toolchain -> stderr warning, exit 1, stdout empty
+    [Fact] // no toolchain -> stderr warning, exit 1, stdout empty
     public void EnableAndExec_NoToolchain_WarnOnStderr()
     {
         using var tmp = new TempDir();
@@ -157,7 +157,7 @@ public class MsvcActivationTests
         }
     }
 
-    [Fact] // case 67
+    [Fact]
     public void LocateVsDevCmd_VsWhereMissing_Null()
     {
         using var tmp = new TempDir();
@@ -168,7 +168,7 @@ public class MsvcActivationTests
         Assert.Null(Msvc.LocateVsDevCmd());
     }
 
-    [Fact] // case 68: Exec applies the delta and drops NoDefault... in the child
+    [Fact] // Exec applies the delta and drops NoDefault... in the child
     public void Exec_ChildSeesDelta_AndNoDefaultRemoved()
     {
         using var tmp = new TempDir();
@@ -186,7 +186,7 @@ public class MsvcActivationTests
         Assert.DoesNotContain($"{NoDefault}=", dumped);
     }
 
-    [Fact] // case 69
+    [Fact]
     public void Exec_PropagatesChildExitCode()
     {
         using var tmp = new TempDir();
@@ -198,7 +198,7 @@ public class MsvcActivationTests
         Assert.Equal(7, rc);
     }
 
-    [Fact] // case 70: Exec resolves a .cmd shim off the activated PATH
+    [Fact] // Exec resolves a .cmd shim off the activated PATH
     public void Exec_ResolvesCmdShimOnActivatedPath()
     {
         using var tmp = new TempDir();
@@ -213,7 +213,7 @@ public class MsvcActivationTests
         Assert.Equal(42, rc);
     }
 
-    [Fact] // case 79: --vsver flag > RBMANAGER_VSVER > latest (null)
+    [Fact] // --vsver flag > RBMANAGER_VSVER > latest (null)
     public void EffectiveVsVer_FlagBeatsEnvBeatsLatest()
     {
         using var env = new EnvScope();
@@ -228,7 +228,7 @@ public class MsvcActivationTests
         Assert.Null(Msvc.EffectiveVsVer("latest"));
     }
 
-    [Fact] // case 79
+    [Fact]
     public void EffectiveVsVer_UnknownYear_Throws()
     {
         using var env = new EnvScope();
@@ -242,7 +242,7 @@ public class MsvcActivationTests
         Assert.Throws<InvalidOperationException>(() => Msvc.EffectiveVsVer(null));
     }
 
-    [Fact] // case 80: RBMANAGER_VSDEVCMD still short-circuits discovery
+    [Fact] // RBMANAGER_VSDEVCMD still short-circuits discovery
     public void Enable_WithVsVer_StubStillWins()
     {
         using var tmp = new TempDir();
@@ -256,7 +256,7 @@ public class MsvcActivationTests
         Assert.Contains("$env:RB_TEST_NEW = 'hello'", cap.OutLines);
     }
 
-    [Fact] // case 81: requested year absent -> names the year, exit 1
+    [Fact] // requested year absent -> names the year, exit 1
     public void EnableAndExec_RequestedYearMissing_WarnNamesYear()
     {
         using var tmp = new TempDir();
@@ -282,7 +282,7 @@ public class MsvcActivationTests
         }
     }
 
-    [Fact] // case 82: no vswhere -> list warns like enable/exec, exit 1
+    [Fact] // no vswhere -> list warns like enable/exec, exit 1
     public void List_NoToolchain_WarnOnStderr()
     {
         using var tmp = new TempDir();
@@ -298,7 +298,7 @@ public class MsvcActivationTests
         Assert.Contains("no Visual Studio C++ toolchain found", cap.Err);
     }
 
-    [Fact] // case 87: Dispatch routes a parsed request to the right operation
+    [Fact] // Dispatch routes a parsed request to the right operation
     public void Dispatch_RoutesEnableAndCommand()
     {
         using var tmp = new TempDir();
@@ -314,7 +314,7 @@ public class MsvcActivationTests
         Assert.Equal(7, Msvc.Dispatch(Msvc.Parse(["cmd", "/c", "exit", "7"])!.Value));
     }
 
-    [Fact] // case 94: LIBCLANG_PATH points at the x64 copy, never the ARM64 one
+    [Fact] // LIBCLANG_PATH points at the x64 copy, never the ARM64 one
     public void LibclangPathToSet_PrefersX64_AndSkipsWhenAbsent()
     {
         using var tmp = new TempDir();
@@ -332,7 +332,7 @@ public class MsvcActivationTests
             Msvc.LibclangPathToSet(bat));
     }
 
-    [Fact] // case 94: a LIBCLANG_PATH the user already set wins
+    [Fact] // a LIBCLANG_PATH the user already set wins
     public void LibclangPathToSet_UserValue_NotOverridden()
     {
         using var tmp = new TempDir();
@@ -344,7 +344,7 @@ public class MsvcActivationTests
         Assert.Null(Msvc.LibclangPathToSet(bat));
     }
 
-    [Fact] // case 95: both surfaces carry LIBCLANG_PATH into the activation
+    [Fact] // both surfaces carry LIBCLANG_PATH into the activation
     public void EnableAndExec_SetLibclangPath()
     {
         using var tmp = new TempDir();
@@ -366,7 +366,7 @@ public class MsvcActivationTests
         Assert.Contains($"LIBCLANG_PATH={expected}", File.ReadAllText(outFile));
     }
 
-    [Fact] // case 96: an SDK whose libs are on disk activates normally
+    [Fact] // an SDK whose libs are on disk activates normally
     public void EnableAndExec_SdkLibsPresent_Activates()
     {
         using var tmp = new TempDir();
@@ -381,7 +381,7 @@ public class MsvcActivationTests
         Assert.Equal(0, Msvc.Exec(["cmd", "/c", "exit", "0"]));
     }
 
-    [Fact] // case 97: the component is installed but its libs are not
+    [Fact] // the component is installed but its libs are not
     public void EnableAndExec_SdkLibsMissing_WarnOnStderr()
     {
         using var tmp = new TempDir();
@@ -405,7 +405,7 @@ public class MsvcActivationTests
         }
     }
 
-    [Fact] // case 98: VsDevCmd reporting no SDK change leaves the check inert
+    [Fact] // VsDevCmd reporting no SDK change leaves the check inert
     public void WindowsSdkLibsPresent_NoSdkVarsInDelta_True() =>
         Assert.True(Msvc.WindowsSdkLibsPresent(
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -413,7 +413,7 @@ public class MsvcActivationTests
                 ["PATH"] = @"C:\x",
             }));
 
-    [Fact] // case 71: an argument with spaces survives as one argument
+    [Fact] // an argument with spaces survives as one argument
     public void Exec_QuotesArgumentWithSpaces()
     {
         using var tmp = new TempDir();

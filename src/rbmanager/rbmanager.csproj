@@ -59,6 +59,9 @@
          extracted runtime so both install channels behave identically. -->
     <EmbeddedResource Include="..\..\overlay\site_ruby\rubygems\defaults\operating_system.rb"
                       LogicalName="operating_system.rb" />
+    <!-- The agent skill `rb skill` installs and the guide it points at. -->
+    <EmbeddedResource Include="..\..\skill\SKILL.md" LogicalName="skill/SKILL.md" />
+    <EmbeddedResource Include="..\..\skill\guide.md" LogicalName="skill/guide.md" />
   </ItemGroup>
 
   <ItemGroup>

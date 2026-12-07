@@ -3,7 +3,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.11 (+ relocated case 32): drive the published AOT single-file exe.
+// Drive the published AOT single-file exe.
 // This is the one place the AOT binary is exercised, so it verifies the
 // embedded trust hook and the LibraryImport P/Invokes survive AOT, and that
 // the self-copy path works on a genuinely self-contained exe. Opt-in and slow
@@ -15,7 +15,7 @@ public class PublishE2eTests : IClassFixture<PublishFixture>
 
     public PublishE2eTests(PublishFixture fx) => _fx = fx;
 
-    [SkippableFact] // case 75
+    [SkippableFact]
     public void Install_UnderAot_WritesTrustHookAndSwitches()
     {
         Skip.If(_fx.ExePath is null, _fx.SkipReason);
@@ -35,7 +35,7 @@ public class PublishE2eTests : IClassFixture<PublishFixture>
     // Compared against the in-process resolution rather than a literal.
     // Both come from the same source tree at the same commit, so any
     // divergence is AOT dropping the assembly metadata `rb version` reads.
-    [SkippableFact] // case 93
+    [SkippableFact]
     public void Version_UnderAot_MatchesTheInProcessResolution()
     {
         Skip.If(_fx.ExePath is null, _fx.SkipReason);
@@ -49,7 +49,7 @@ public class PublishE2eTests : IClassFixture<PublishFixture>
 
     // The fixture publishes win-x64, so on an ARM64 machine this runs the
     // exe under emulation, where OSArchitecture must still report Arm64.
-    [SkippableFact] // case 144
+    [SkippableFact]
     public void ListRemote_UnderAot_SeesTheMachineArchitecture()
     {
         Skip.If(_fx.ExePath is null, _fx.SkipReason);
@@ -79,7 +79,7 @@ public class PublishE2eTests : IClassFixture<PublishFixture>
             """;
     }
 
-    [SkippableFact] // case 32: self-copy skip works on the self-contained exe
+    [SkippableFact] // self-copy skip works on the self-contained exe
     public void Setup_FromCopiedExe_NoSelfCopyError()
     {
         Skip.If(_fx.ExePath is null, _fx.SkipReason);

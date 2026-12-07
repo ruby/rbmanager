@@ -2,7 +2,7 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.5: the dispatch and exit-code contract, and a full lifecycle, driven
+// The dispatch and exit-code contract, and a full lifecycle, driven
 // through the built exe.
 [Trait("Category", "E2E")]
 public class CliE2eTests
@@ -13,7 +13,7 @@ public class CliE2eTests
     private static string[] Lines(string s) =>
         s.Replace("\r\n", "\n").TrimEnd('\n').Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-    [Fact] // case 34
+    [Fact]
     public void NoArgs_Usage_Exit2()
     {
         using var sb = new E2eSandbox();
@@ -22,7 +22,7 @@ public class CliE2eTests
         Assert.Contains("usage: rb <command>", r.Out);
     }
 
-    [Fact] // case 35
+    [Fact]
     public void UnknownCommand_Usage_Exit2()
     {
         using var sb = new E2eSandbox();
@@ -31,7 +31,7 @@ public class CliE2eTests
         Assert.Contains("usage: rb <command>", r.Out);
     }
 
-    [Theory] // case 36
+    [Theory]
     [InlineData("install")]
     [InlineData("use")]
     [InlineData("msvc")]
@@ -40,6 +40,10 @@ public class CliE2eTests
     [InlineData("msvc", "--list", "cl")]
     [InlineData("msvc", "enable", "--vsver")]
     [InlineData("msvc", "enable", "cmd", "pwsh")]
+    [InlineData("skill")]
+    [InlineData("skill", "show", "extra")]
+    [InlineData("skill", "setup", "--agent")]
+    [InlineData("skill", "remove", "--force")]
     public void MissingRequiredArgument_Usage_Exit2(params string[] command)
     {
         using var sb = new E2eSandbox();
@@ -48,7 +52,7 @@ public class CliE2eTests
         Assert.Contains("usage: rb <command>", r.Out);
     }
 
-    [Fact] // case 124: --remote is the only flag `list` takes
+    [Fact] // --remote is the only flag `list` takes
     public void ListWithUnknownFlag_Usage_Exit2()
     {
         using var sb = new E2eSandbox();
@@ -56,7 +60,7 @@ public class CliE2eTests
         Assert.Equal(2, sb.Run("list", "--remote", "extra").ExitCode);
     }
 
-    [Fact] // case 162: --update takes at most one series
+    [Fact] // --update takes at most one series
     public void InstallUpdate_Dispatch()
     {
         using var sb = new E2eSandbox();
@@ -69,7 +73,7 @@ public class CliE2eTests
         Assert.Equal(2, sb.Run("install", "--update", "4.0", "3.4").ExitCode);
     }
 
-    [Fact] // case 37
+    [Fact]
     public void FailingCommand_ErrorToStderr_Exit1_EmptyStdout()
     {
         using var sb = new E2eSandbox();
@@ -79,7 +83,7 @@ public class CliE2eTests
         Assert.StartsWith("rb: ", r.Err);
     }
 
-    [Theory] // cases 88, 118: the flag spellings print the same line
+    [Theory] // the flag spellings print the same line
     [InlineData("version")]
     [InlineData("--version")]
     [InlineData("-V")]
@@ -94,7 +98,7 @@ public class CliE2eTests
         Assert.Matches(@"^rbmanager \d+(\.\d+)+( \([0-9a-f]+ \d{4}-\d{2}-\d{2}\))?$", line);
     }
 
-    [Fact] // case 38
+    [Fact]
     public void FullLifecycle_ThroughProcessBoundary()
     {
         using var sb = new E2eSandbox();

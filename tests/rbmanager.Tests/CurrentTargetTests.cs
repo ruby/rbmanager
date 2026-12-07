@@ -2,15 +2,15 @@ using RbManager.Tests.Support;
 
 namespace RbManager.Tests;
 
-// Plan 4.6 case 47 + 4.3 case 30: Program.CurrentTarget parsing, including the
-// dangling-junction case (pin 6.5). Serial because it redirects the root.
+// Program.CurrentTarget parsing, including a junction whose target was
+// deleted out of band. Serial because it redirects the root.
 [Trait("Category", "Integration")]
 [Collection(Serial.Name)]
 public class CurrentTargetTests
 {
     private const string V405 = "ruby-4.0.5-x64-mswin64_140";
 
-    [Fact] // case 47a
+    [Fact]
     public void JunctionPresent_ReturnsLeafName()
     {
         using var sb = new RbSandbox();
@@ -19,14 +19,14 @@ public class CurrentTargetTests
         Assert.Equal(V405, Program.CurrentTarget());
     }
 
-    [Fact] // case 47b
+    [Fact]
     public void NoJunction_ReturnsNull()
     {
         using var sb = new RbSandbox();
         Assert.Null(Program.CurrentTarget());
     }
 
-    [Fact] // case 47c
+    [Fact]
     public void PlainDirectoryAtCurrent_ReturnsNull()
     {
         using var sb = new RbSandbox();
@@ -34,7 +34,7 @@ public class CurrentTargetTests
         Assert.Null(Program.CurrentTarget());
     }
 
-    [Fact] // case 30 (pin 6.5): target deleted out of band
+    [Fact] // target deleted out of band
     public void DanglingJunction_TargetDeleted_ObservedBehavior()
     {
         using var sb = new RbSandbox();
