@@ -37,7 +37,8 @@ rb version                 print the rbmanager version (also --version, -V)
 
 `winget install Ruby.RubyInstallManager` puts rb on PATH and installs
 the VC++ 2015-2022 redistributable as a dependency, so `rb setup` is
-not needed after it.
+not needed after it. winget offers the x64 rb.exe only, which also runs
+on ARM64 Windows under emulation.
 
 Without winget, rb is a bare exe; `setup` copies it to
 `%LOCALAPPDATA%\Ruby\bin` and puts that directory on the user PATH,
@@ -168,7 +169,8 @@ the sources and the verification record.
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds
 NativeAOT rb.exe for win-x64 and win-arm64 and attaches them with
-`.sha256` checksums to a GitHub release. rb.exe is the one binary
+`.sha256` checksums to a GitHub release. The win-arm64 rb.exe is
+experimental and is published only there. rb.exe is the one binary
 users download directly with a browser, so it faces SmartScreen with
 the Mark of the Web attached; it is the first signing target, ahead of
 the MSI and winget channels. CI builds stay unsigned.
