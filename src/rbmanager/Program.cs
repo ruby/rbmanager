@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.IO.Enumeration;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
@@ -344,7 +343,9 @@ internal static class Program
             Directory.Delete(Current);
             Console.WriteLine("Removed the active selection; run `rb use` to pick another.");
         }
-        DeleteTree(Path.Combine(Rubies, name));
+        var tree = new DirectoryInfo(Path.Combine(Rubies, name));
+        ClearReadOnly(tree);
+        tree.Delete(recursive: true);
         Console.WriteLine($"Uninstalled {name}");
         return 0;
     }
@@ -352,20 +353,13 @@ internal static class Program
     // Directory.Delete refuses read-only entries, and git marks the packs of
     // every git-source gem read-only. Links are not followed, so what they
     // point at keeps its attributes.
-    private static void DeleteTree(string root)
+    private static void ClearReadOnly(FileSystemInfo entry)
     {
-        var readOnly = new FileSystemEnumerable<string>(root,
-            (ref FileSystemEntry e) => e.ToFullPath(),
-            new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
-        {
-            ShouldIncludePredicate = (ref FileSystemEntry e) =>
-                e.Attributes.HasFlag(FileAttributes.ReadOnly),
-            ShouldRecursePredicate = (ref FileSystemEntry e) =>
-                !e.Attributes.HasFlag(FileAttributes.ReparsePoint),
-        };
-        foreach (string path in readOnly)
-            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
-        Directory.Delete(root, recursive: true);
+        if (entry.Attributes.HasFlag(FileAttributes.ReadOnly))
+            entry.Attributes &= ~FileAttributes.ReadOnly;
+        if (entry is DirectoryInfo dir && !dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            foreach (FileSystemInfo child in dir.EnumerateFileSystemInfos())
+                ClearReadOnly(child);
     }
 
     // Which build is this? An upgraded rb.exe is otherwise only

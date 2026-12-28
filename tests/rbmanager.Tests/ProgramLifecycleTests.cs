@@ -265,12 +265,14 @@ public class ProgramLifecycleTests
     {
         using var sb = new RbSandbox();
         using var cap = new ConsoleCapture();
-        string objects = Path.Combine(sb.Seed(V405), "lib", ".git", "objects");
+        string root = sb.Seed(V405);
+        string objects = Path.Combine(root, "lib", ".git", "objects");
         Directory.CreateDirectory(objects);
         string pack = Path.Combine(objects, "pack-1.idx");
         File.WriteAllText(pack, "");
         File.SetAttributes(pack, FileAttributes.ReadOnly | FileAttributes.Hidden);
         new DirectoryInfo(objects).Attributes |= FileAttributes.ReadOnly;
+        new DirectoryInfo(root).Attributes |= FileAttributes.ReadOnly;
 
         int rc = Program.Uninstall("4.0.5");
 
@@ -279,8 +281,10 @@ public class ProgramLifecycleTests
         Assert.Contains($"Uninstalled {V405}", cap.Out);
     }
 
-    [Fact]
-    public void Uninstall_JunctionInTree_LeavesTargetUntouched()
+    [Theory]
+    [InlineData("")] // the ruby itself, such as a linked local build
+    [InlineData("link")]
+    public void Uninstall_Junction_LeavesTargetUntouched(string link)
     {
         using var sb = new RbSandbox();
         using var cap = new ConsoleCapture();
@@ -289,7 +293,9 @@ public class ProgramLifecycleTests
         string file = Path.Combine(outside, "keep.txt");
         File.WriteAllText(file, "");
         File.SetAttributes(file, FileAttributes.ReadOnly);
-        Junction.Create(Path.Combine(sb.Seed(V405), "link"), outside);
+        string junction = Path.Combine(sb.Rubies, V405, link);
+        Directory.CreateDirectory(Path.GetDirectoryName(junction)!);
+        Junction.Create(junction, outside);
 
         // Directory.Delete reports a nested junction as access denied, so
         // only the target is checked.
