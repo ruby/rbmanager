@@ -355,10 +355,16 @@ internal static class Program
     {
         if (entry.Attributes.HasFlag(FileAttributes.ReadOnly))
             entry.Attributes &= ~FileAttributes.ReadOnly;
-        if (entry is DirectoryInfo dir && !dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        if (entry is not DirectoryInfo dir)
+        {
+            entry.Delete();
+            return;
+        }
+        if (!dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
             foreach (FileSystemInfo child in dir.GetFileSystemInfos())
                 DeleteTree(child);
-        entry.Delete();
+        // Recursive for a reparse point that is not a link, such as a OneDrive folder.
+        dir.Delete(recursive: true);
     }
 
     // Which build is this? An upgraded rb.exe is otherwise only
