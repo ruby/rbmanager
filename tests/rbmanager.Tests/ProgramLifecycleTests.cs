@@ -284,7 +284,7 @@ public class ProgramLifecycleTests
     [Theory]
     [InlineData("")] // the ruby itself, such as a linked local build
     [InlineData("link")]
-    public void Uninstall_Junction_LeavesTargetUntouched(string link)
+    public void Uninstall_Junction_RemovesLinkOnly(string link)
     {
         using var sb = new RbSandbox();
         using var cap = new ConsoleCapture();
@@ -297,10 +297,10 @@ public class ProgramLifecycleTests
         Directory.CreateDirectory(Path.GetDirectoryName(junction)!);
         Junction.Create(junction, outside);
 
-        // Directory.Delete reports a nested junction as access denied, so
-        // only the target is checked.
-        Record.Exception(() => Program.Uninstall("4.0.5"));
+        int rc = Program.Uninstall("4.0.5");
 
+        Assert.Equal(0, rc);
+        Assert.False(Directory.Exists(Path.Combine(sb.Rubies, V405)));
         Assert.True(File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly));
         File.SetAttributes(file, FileAttributes.Normal); // for the sandbox cleanup
     }

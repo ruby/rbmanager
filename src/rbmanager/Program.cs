@@ -343,23 +343,22 @@ internal static class Program
             Directory.Delete(Current);
             Console.WriteLine("Removed the active selection; run `rb use` to pick another.");
         }
-        var tree = new DirectoryInfo(Path.Combine(Rubies, name));
-        ClearReadOnly(tree);
-        tree.Delete(recursive: true);
+        DeleteTree(new DirectoryInfo(Path.Combine(Rubies, name)));
         Console.WriteLine($"Uninstalled {name}");
         return 0;
     }
 
-    // Directory.Delete refuses read-only entries, and git marks the packs of
-    // every git-source gem read-only. Links are not followed, so what they
-    // point at keeps its attributes.
-    private static void ClearReadOnly(FileSystemInfo entry)
+    // A recursive Directory.Delete fails on a nested junction and on read-only
+    // entries, which git makes of the packs of every git-source gem. Links are
+    // removed without touching what they point at.
+    private static void DeleteTree(FileSystemInfo entry)
     {
         if (entry.Attributes.HasFlag(FileAttributes.ReadOnly))
             entry.Attributes &= ~FileAttributes.ReadOnly;
         if (entry is DirectoryInfo dir && !dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            foreach (FileSystemInfo child in dir.EnumerateFileSystemInfos())
-                ClearReadOnly(child);
+            foreach (FileSystemInfo child in dir.GetFileSystemInfos())
+                DeleteTree(child);
+        entry.Delete();
     }
 
     // Which build is this? An upgraded rb.exe is otherwise only
