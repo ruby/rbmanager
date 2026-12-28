@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.IO.Enumeration;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
@@ -343,9 +344,28 @@ internal static class Program
             Directory.Delete(Current);
             Console.WriteLine("Removed the active selection; run `rb use` to pick another.");
         }
-        Directory.Delete(Path.Combine(Rubies, name), recursive: true);
+        DeleteTree(Path.Combine(Rubies, name));
         Console.WriteLine($"Uninstalled {name}");
         return 0;
+    }
+
+    // Directory.Delete refuses read-only entries, and git marks the packs of
+    // every git-source gem read-only. Links are not followed, so what they
+    // point at keeps its attributes.
+    private static void DeleteTree(string root)
+    {
+        var readOnly = new FileSystemEnumerable<string>(root,
+            (ref FileSystemEntry e) => e.ToFullPath(),
+            new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })
+        {
+            ShouldIncludePredicate = (ref FileSystemEntry e) =>
+                e.Attributes.HasFlag(FileAttributes.ReadOnly),
+            ShouldRecursePredicate = (ref FileSystemEntry e) =>
+                !e.Attributes.HasFlag(FileAttributes.ReparsePoint),
+        };
+        foreach (string path in readOnly)
+            File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly);
+        Directory.Delete(root, recursive: true);
     }
 
     // Which build is this? An upgraded rb.exe is otherwise only

@@ -260,6 +260,45 @@ public class ProgramLifecycleTests
         Assert.Contains($"Uninstalled {V405}", cap.Out);
     }
 
+    [Fact] // git marks the packs of a git-source gem read-only
+    public void Uninstall_ReadOnlyEntries_RemovesDir()
+    {
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        string objects = Path.Combine(sb.Seed(V405), "lib", ".git", "objects");
+        Directory.CreateDirectory(objects);
+        string pack = Path.Combine(objects, "pack-1.idx");
+        File.WriteAllText(pack, "");
+        File.SetAttributes(pack, FileAttributes.ReadOnly | FileAttributes.Hidden);
+        new DirectoryInfo(objects).Attributes |= FileAttributes.ReadOnly;
+
+        int rc = Program.Uninstall("4.0.5");
+
+        Assert.Equal(0, rc);
+        Assert.False(Directory.Exists(Path.Combine(sb.Rubies, V405)));
+        Assert.Contains($"Uninstalled {V405}", cap.Out);
+    }
+
+    [Fact]
+    public void Uninstall_JunctionInTree_LeavesTargetUntouched()
+    {
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        string outside = Path.Combine(sb.Root, "outside");
+        Directory.CreateDirectory(outside);
+        string file = Path.Combine(outside, "keep.txt");
+        File.WriteAllText(file, "");
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        Junction.Create(Path.Combine(sb.Seed(V405), "link"), outside);
+
+        // Directory.Delete reports a nested junction as access denied, so
+        // only the target is checked.
+        Record.Exception(() => Program.Uninstall("4.0.5"));
+
+        Assert.True(File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly));
+        File.SetAttributes(file, FileAttributes.Normal); // for the sandbox cleanup
+    }
+
     [Fact]
     public void Uninstall_Ambiguous_Throws_NothingDeleted()
     {
