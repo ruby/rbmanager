@@ -343,9 +343,28 @@ internal static class Program
             Directory.Delete(Current);
             Console.WriteLine("Removed the active selection; run `rb use` to pick another.");
         }
-        Directory.Delete(Path.Combine(Rubies, name), recursive: true);
+        DeleteTree(new DirectoryInfo(Path.Combine(Rubies, name)));
         Console.WriteLine($"Uninstalled {name}");
         return 0;
+    }
+
+    // A recursive Directory.Delete fails on a nested junction and on read-only
+    // entries, which git makes of the packs of every git-source gem. Links are
+    // removed without touching what they point at.
+    private static void DeleteTree(FileSystemInfo entry)
+    {
+        if (entry.Attributes.HasFlag(FileAttributes.ReadOnly))
+            entry.Attributes &= ~FileAttributes.ReadOnly;
+        if (entry is not DirectoryInfo dir)
+        {
+            entry.Delete();
+            return;
+        }
+        if (!dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            foreach (FileSystemInfo child in dir.GetFileSystemInfos())
+                DeleteTree(child);
+        // Recursive for a reparse point that is not a link, such as a OneDrive folder.
+        dir.Delete(recursive: true);
     }
 
     // Which build is this? An upgraded rb.exe is otherwise only
