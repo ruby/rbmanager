@@ -212,7 +212,7 @@ internal static class Msvc
     {
         string? year = EffectiveVsVer(vsver);
         string? vsdevcmd = ResolveVsDevCmd(year);
-        if (vsdevcmd is null) return WarnMissingToolchain(year);
+        if (vsdevcmd is null) return WarnMissingToolchain(year, command[0]);
         var delta = ActivatedDelta(vsdevcmd).ToList();
         if (!WindowsSdkLibsPresent(ByKey(delta))) return WarnMissingWindowsSdk();
         if (ClangClMissing(ByKey(delta), command[0]))
@@ -297,11 +297,15 @@ internal static class Msvc
     internal static bool ClangClMissing(
         IReadOnlyDictionary<string, string> activated, string? command = null)
     {
-        string inherited = Environment.GetEnvironmentVariable("PATH") ?? "";
-        if (RubyCompiler(inherited, command) != "clang-cl") return false;
-        string path = activated.TryGetValue("PATH", out string? p) ? p : inherited;
+        if (!NeedsClangCl(command)) return false;
+        string path = activated.TryGetValue("PATH", out string? p) ? p : InheritedPath;
         return !PathDirs(path).Any(d => File.Exists(Path.Combine(d, "clang-cl.exe")));
     }
+
+    private static string InheritedPath => Environment.GetEnvironmentVariable("PATH") ?? "";
+
+    private static bool NeedsClangCl(string? command) =>
+        RubyCompiler(InheritedPath, command) == "clang-cl";
 
     // The CC in the rbconfig.rb of the ruby the command will run under,
     // without its flags. That ruby is the one beside a command given by
@@ -484,8 +488,10 @@ internal static class Msvc
     // an eval'd `rb msvc enable` pipeline never swallows it. When a
     // specific year was requested, names it, lists the years that are
     // installed, and suggests the matching Build Tools package.
-    private static int WarnMissingToolchain(string? year)
+    private static int WarnMissingToolchain(string? year, string? command = null)
     {
+        bool clang = year != "2017" && NeedsClangCl(command); // 2017 has no such component
+        string component = clang ? " and the \"C++ Clang Compiler for Windows\" component" : "";
         string product = year is null ? "" : $" {year}";
         string installed = "";
         if (year is not null &&
@@ -496,12 +502,12 @@ internal static class Msvc
 
             To set one up:
 
-              1. Install the "Desktop development with C++" workload, e.g.
+              1. Install Visual Studio {year ?? "2022 or later"} with the "Desktop development with C++"
+                 workload{component}, e.g.
 
-                   {InstallBuildTools(year ?? "2022")}
+                   {InstallBuildTools(year ?? "2022", clang)}
 
-                 (any Visual Studio edition with that workload also works; rubies
-                 from 4.1 on also need its "C++ Clang Compiler for Windows" component)
+                 (any Visual Studio edition also works)
 
               2. Open a new terminal and re-run this command.
             """);
@@ -528,14 +534,14 @@ internal static class Msvc
         return 1;
     }
 
-    // Visual Studio 2017 has no such component. 2019 has it, but the headers
-    // of the packages reject its _MSC_VER, so the setup steps name 2022.
+    // Visual Studio 2019 has it too, but the headers of the packages that
+    // need it reject its _MSC_VER, so WarnMissingClangCl names 2022.
     private const string ClangComponent = "Microsoft.VisualStudio.Component.VC.Llvm.Clang";
 
-    private static string InstallBuildTools(string year) =>
+    private static string InstallBuildTools(string year, bool clang) =>
         $"winget install Microsoft.VisualStudio.{year}.BuildTools --override " +
         "\"--quiet --add Microsoft.VisualStudio.Workload.VCTools" +
-        (year == "2017" ? "" : $" --add {ClangComponent}") + "\"";
+        (clang ? $" --add {ClangComponent}" : "") + "\"";
 
     private static int WarnMissingClangCl(
         string vsdevcmd, IReadOnlyDictionary<string, string> activated)
@@ -547,7 +553,7 @@ internal static class Msvc
                   1. Use Visual Studio 2022 or later, as the headers of this ruby reject older
                      ones. `rb msvc --list` shows what is installed. To install it:
 
-                       {InstallBuildTools("2022")}
+                       {InstallBuildTools("2022", clang: true)}
 
                   2. Re-run this command with --vsver 2022.
                 """

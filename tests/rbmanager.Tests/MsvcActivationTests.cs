@@ -172,7 +172,6 @@ public class MsvcActivationTests : IDisposable
             Assert.Equal(1, rc);
             Assert.Equal("", cap.Out);
             Assert.Contains("winget install Microsoft.VisualStudio.2022.BuildTools", cap.Err);
-            Assert.Contains("--add Microsoft.VisualStudio.Component.VC.Llvm.Clang", cap.Err);
         }
 
         using (var cap = new ConsoleCapture())
@@ -181,6 +180,34 @@ public class MsvcActivationTests : IDisposable
             Assert.Equal(1, rc);
             Assert.Equal("", cap.Out);
             Assert.Contains("no Visual Studio C++ toolchain found", cap.Err);
+        }
+    }
+
+    [Theory] // clang-cl is suggested only to a ruby that builds with it
+    [InlineData("clang-cl -nologo", null, "2022", true)]
+    [InlineData("cl -nologo", null, "2022", false)]
+    [InlineData("cl -nologo", "2019", "2019", false)]
+    [InlineData("clang-cl -nologo", "2017", "2017", false)] // has no such component
+    public void EnableAndExec_NoToolchain_SuggestWhatTheRubyNeeds(
+        string cc, string? vsver, string year, bool clang)
+    {
+        using var tmp = new TempDir();
+        using var env = new EnvScope();
+        env.Set("RBMANAGER_VSDEVCMD", null);
+        env.Set("RBMANAGER_VSVER", null);
+        env.Set("PATH", PathWith(FakeRuby(tmp, "ruby", cc)));
+        using var vsw = new VsWhereScope(tmp.At("no-vswhere.exe"));
+
+        foreach (Func<int> run in new Func<int>[]
+            { () => Msvc.Enable("powershell", vsver), () => Msvc.Exec(["gem"], vsver) })
+        {
+            using var cap = new ConsoleCapture();
+            Assert.Equal(1, run());
+            Assert.Contains($"winget install Microsoft.VisualStudio.{year}.BuildTools", cap.Err);
+            Assert.Contains($"Install Visual Studio {vsver ?? "2022 or later"} with", cap.Err);
+            Assert.Equal(clang, cap.Err.Contains("C++ Clang Compiler for Windows"));
+            Assert.Equal(clang, cap.Err.Contains(
+                "--add Microsoft.VisualStudio.Component.VC.Llvm.Clang"));
         }
     }
 
@@ -306,7 +333,6 @@ public class MsvcActivationTests : IDisposable
             int rc = Msvc.Exec(["cmd", "/c", "echo", "x"], "2017");
             Assert.Equal(1, rc);
             Assert.Contains("no Visual Studio 2017 C++ toolchain found", cap.Err);
-            Assert.DoesNotContain("VC.Llvm.Clang", cap.Err); // 2017 has no such component
         }
     }
 
