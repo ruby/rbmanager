@@ -289,6 +289,18 @@ public class ResolveTests
         Assert.Equal(V410, Program.Resolve("4.1", preferNative: true));
     }
 
+    [Theory] // a release beats the platform order, an arm64 one still first
+    [InlineData("ruby-4.1.0-rc1-arm64-mswin64_140", V410)]
+    [InlineData("ruby-4.1.1dev-20261201-abcdef0123-arm64-mswin64_140", V410)]
+    [InlineData("ruby-4.1.0-arm64-mswin64_140", "ruby-4.1.0-arm64-mswin64_140")]
+    public void PreferNative_Arm64Host_ReleaseBeatsPlatform(string arm64, string expected)
+    {
+        using var sb = new RbSandbox();
+        using var env = Arm64Host();
+        sb.Seed(arm64, V410);
+        Assert.Equal(expected, Program.Resolve("4.1", preferNative: true));
+    }
+
     [Fact] // a query that starts no version still matches anywhere in the name
     public void PreferNative_SubstringStillResolves()
     {

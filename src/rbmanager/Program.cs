@@ -440,11 +440,7 @@ internal static class Program
     // does for `install`. Releases on more than one platform stay ambiguous.
     private static string? NewestRelease(string query, string[] matches)
     {
-        if (!Regex.IsMatch(query, @"^(?:ruby-)?\d+(?:\.\d+)*\.?$", RegexOptions.IgnoreCase))
-            return null;
-        Followed[] releases = matches.Where(n => VersionPrefix(query).IsMatch(n))
-            .Select(Follow).OfType<Followed>()
-            .Where(f => !f.Series.EndsWith("-dev")).ToArray();
+        Followed[] releases = Releases(query, matches);
         if (releases.DistinctBy(f => f.Platform, StringComparer.OrdinalIgnoreCase).Count() != 1)
             return null;
         string newest = releases.MaxBy(f => f.Rank)!.Name;
@@ -453,21 +449,26 @@ internal static class Program
         return newest;
     }
 
+    // The stable releases among the matches whose version starts with the
+    // query, none when the query is not a version.
+    private static Followed[] Releases(string query, string[] matches) =>
+        Regex.IsMatch(query, @"^(?:ruby-)?\d+(?:\.\d+)*\.?$", RegexOptions.IgnoreCase)
+            ? matches.Where(n => VersionPrefix(query).IsMatch(n))
+                .Select(Follow).OfType<Followed>()
+                .Where(f => !f.Series.EndsWith("-dev")).ToArray()
+            : [];
+
     // The installed counterpart of BinaryIndex.Pick's platform order: the
     // first of BinaryIndex.Platforms with a match hides the matches on the
     // others. Names on none of them stay, so they remain as ambiguous as
-    // before. Across platforms the version the query spells out comes
-    // first, or "3.4.1" would land on an arm64 3.4.12 instead of an x64
-    // 3.4.1.
+    // before. Across platforms a release comes first, or "4.1" would land
+    // on an arm64 4.1.0-rc1 instead of an x64 4.1.0.
     private static string[] FirstPlatformOnly(string query, string[] matches)
     {
         string[] platforms = BinaryIndex.Platforms;
-        string[] exact = matches
-            .Where(n => PackageName.Match(n) is { Success: true } m &&
-                m.Groups["ver"].Value.Equals(query, StringComparison.OrdinalIgnoreCase))
-            .ToArray();
-        if (exact.Length > 0 && platforms.Count(p => matches.Any(n => BinaryIndex.IsOn(n, p))) > 1)
-            matches = exact;
+        string[] releases = Releases(query, matches).Select(f => f.Name).ToArray();
+        if (releases.Length > 0 && platforms.Count(p => matches.Any(n => BinaryIndex.IsOn(n, p))) > 1)
+            matches = releases;
         string? first = platforms.FirstOrDefault(p => matches.Any(n => BinaryIndex.IsOn(n, p)));
         return matches
             .Where(n => !platforms.Any(p => p != first && BinaryIndex.IsOn(n, p)))
