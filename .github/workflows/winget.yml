@@ -64,8 +64,10 @@ jobs:
       - name: Submit the pull request
         shell: pwsh
         env:
-          # A classic token with public_repo. wingetcreate does not
-          # support fine-grained tokens.
+          # A classic token with public_repo and workflow. wingetcreate
+          # does not support fine-grained tokens, and GitHub refuses to
+          # sync the winget-pkgs fork over upstream workflow changes
+          # without the workflow scope.
           WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_CREATE_GITHUB_TOKEN }}
         run: |
           $installer = Get-ChildItem manifests -Recurse -Filter *.installer.yaml
