@@ -181,6 +181,9 @@ users download directly with a browser, so it faces SmartScreen with
 the Mark of the Web attached; it is the first signing target, ahead of
 the MSI and winget channels. CI builds stay unsigned.
 
+Publishing the release by hand runs `.github/workflows/winget.yml`,
+which opens the update pull request on microsoft/winget-pkgs.
+
 Code signing is on hold, so the release binaries are unsigned for now.
 The signing step stays in place, isolated in `.github/actions/sign` so
 the provider can be replaced later. The signing policy is in
