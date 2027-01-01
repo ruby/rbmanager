@@ -6,9 +6,9 @@ namespace RbManager.Tests.Support;
 // does not touch the test process environment; the redirection is passed to
 // each child rb.exe invocation, so E2E tests run in parallel. The VC++
 // Redistributable probe is redirected to a scratch subkey seeded as
-// "installed" (and the DLL fallback to a nonexistent path), and the host
-// is pinned to x64, so children never consult the host machine's real
-// state.
+// "installed" (and the DLL fallback to a nonexistent path), the host is
+// pinned to x64, and PATH carries no ruby, so children never consult the
+// host machine's real state.
 internal sealed class E2eSandbox : IDisposable
 {
     private readonly TempDir _tmp = new("e2e");
@@ -27,6 +27,7 @@ internal sealed class E2eSandbox : IDisposable
             ["RBMANAGER_VC_REDIST_KEY"] = _vcSub,
             ["RBMANAGER_VCRUNTIME"] = Path.Combine(Root, "no-vcruntime140.dll"),
             ["RBMANAGER_OS_ARCH"] = "X64",
+            ["PATH"] = Environment.SystemDirectory,
             ["RBMANAGER_HOME"] = Home,
             ["CLAUDE_CONFIG_DIR"] = "",
             ["CODEX_HOME"] = "",

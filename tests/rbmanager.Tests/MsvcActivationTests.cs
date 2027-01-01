@@ -8,8 +8,16 @@ namespace RbManager.Tests;
 // `cmd /s /c "call "stub" -arch=... -no_logo && set"`.
 [Trait("Category", "Integration")]
 [Collection(Serial.Name)]
-public class MsvcActivationTests
+public class MsvcActivationTests : IDisposable
 {
+    // The clang-cl check reads the ruby on PATH, so the host's own ruby is
+    // kept out of it.
+    private readonly EnvScope _path = new();
+
+    public MsvcActivationTests() => _path.Set("PATH", Environment.SystemDirectory);
+
+    public void Dispose() => _path.Dispose();
+
     private const string NoDefault = "NoDefaultCurrentDirectoryInExePath";
     private const string PwshUnset =
         "Remove-Item Env:\\NoDefaultCurrentDirectoryInExePath -ErrorAction SilentlyContinue";
@@ -44,6 +52,24 @@ public class MsvcActivationTests
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, "libclang.dll"), "");
     }
+
+    // A ruby tree as far as the clang-cl check reads it. Returns its bin.
+    private static string FakeRuby(TempDir tmp, string name, string cc)
+    {
+        string bin = tmp.At(name, "bin");
+        string arch = tmp.At(name, "lib", "ruby", "4.1.0", "x64-mswin64_140");
+        Directory.CreateDirectory(bin);
+        Directory.CreateDirectory(arch);
+        Directory.CreateDirectory(tmp.At(name, "lib", "ruby", "site_ruby", "4.1.0"));
+        File.WriteAllText(Path.Combine(bin, "ruby.exe"), "");
+        File.WriteAllText(Path.Combine(bin, "gem.cmd"), "@exit /b 42\r\n");
+        File.WriteAllText(Path.Combine(arch, "rbconfig.rb"),
+            $"  CONFIG[\"CC_VERSION\"] = \"other\"\n  CONFIG[\"CC\"] = \"{cc}\"\n");
+        return bin;
+    }
+
+    private static string PathWith(params string[] dirs) =>
+        string.Join(';', [.. dirs, Environment.SystemDirectory]);
 
     // A Windows Kits lib tree as VsDevCmd reports it: both variables carry a
     // trailing backslash.
@@ -146,6 +172,7 @@ public class MsvcActivationTests
             Assert.Equal(1, rc);
             Assert.Equal("", cap.Out);
             Assert.Contains("winget install Microsoft.VisualStudio.2022.BuildTools", cap.Err);
+            Assert.Contains("--add Microsoft.VisualStudio.Component.VC.Llvm.Clang", cap.Err);
         }
 
         using (var cap = new ConsoleCapture())
@@ -279,6 +306,7 @@ public class MsvcActivationTests
             int rc = Msvc.Exec(["cmd", "/c", "echo", "x"], "2017");
             Assert.Equal(1, rc);
             Assert.Contains("no Visual Studio 2017 C++ toolchain found", cap.Err);
+            Assert.DoesNotContain("VC.Llvm.Clang", cap.Err); // 2017 has no such component
         }
     }
 
@@ -412,6 +440,109 @@ public class MsvcActivationTests
             {
                 ["PATH"] = @"C:\x",
             }));
+
+    [Fact] // a clang-cl ruby without clang-cl stops both surfaces
+    public void EnableAndExec_ClangClMissing_WarnOnStderr()
+    {
+        using var tmp = new TempDir();
+        using var env = new EnvScope();
+        env.Set("RBMANAGER_VSDEVCMD", Bat(tmp));
+        env.Set("PATH", PathWith(FakeRuby(tmp, "clang", "clang-cl -nologo")));
+
+        using (var cap = new ConsoleCapture())
+        {
+            Assert.Equal(1, Msvc.Enable("powershell"));
+            Assert.Equal("", cap.Out);
+            Assert.Contains("Microsoft.VisualStudio.Component.VC.Llvm.Clang", cap.Err);
+        }
+
+        using (var cap = new ConsoleCapture())
+        {
+            Assert.Equal(1, Msvc.Exec(["gem", "install", "x"]));
+            Assert.Contains("C++ Clang Compiler for Windows", cap.Err);
+        }
+    }
+
+    [Theory] // the fix is for the install in use, unless it is too old to help
+    [InlineData("17.0", true)]
+    [InlineData("18.0", true)]
+    [InlineData("16.0", false)]
+    [InlineData("15.0", false)]
+    public void Exec_ClangClMissing_PrintsCommandForTheInstall(string vs, bool modify)
+    {
+        using var tmp = new TempDir();
+        using var env = new EnvScope();
+        using var vsw = new VsWhereScope(tmp.At("Installer", "vswhere.exe"));
+        env.Set("RBMANAGER_VSDEVCMD", VsLayoutBat(tmp, "vs", $"set VisualStudioVersion={vs}"));
+        env.Set("PATH", PathWith(FakeRuby(tmp, "clang", "clang-cl -nologo")));
+        using var cap = new ConsoleCapture();
+
+        Assert.Equal(1, Msvc.Exec(["gem"]));
+
+        string command = $"& \"{tmp.At("Installer", "setup.exe")}\" modify " +
+            $"--installPath \"{tmp.At("vs")}\" " +
+            "--add Microsoft.VisualStudio.Component.VC.Llvm.Clang --passive";
+        if (modify) Assert.Contains(command, cap.Err);
+        else Assert.DoesNotContain("modify", cap.Err);
+        Assert.Equal(!modify,
+            cap.Err.Contains("winget install Microsoft.VisualStudio.2022.BuildTools"));
+    }
+
+    [Theory] // found wherever it is: the activated VS or the user's own PATH
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EnableAndExec_ClangClPresent_Activates(bool fromVs)
+    {
+        using var tmp = new TempDir();
+        using var env = new EnvScope();
+        string llvm = tmp.At("llvm");
+        Directory.CreateDirectory(llvm);
+        File.WriteAllText(Path.Combine(llvm, "clang-cl.exe"), "");
+        string ruby = FakeRuby(tmp, "clang", "clang-cl -nologo");
+        env.Set("RBMANAGER_VSDEVCMD",
+            fromVs ? Bat(tmp, $"set PATH={llvm};%PATH%") : Bat(tmp));
+        env.Set("PATH", fromVs ? PathWith(ruby) : PathWith(ruby, llvm));
+
+        using var cap = new ConsoleCapture();
+        Assert.Equal(0, Msvc.Enable("powershell"));
+        Assert.Equal(42, Msvc.Exec(["gem", "install", "x"]));
+    }
+
+    [Fact] // the ruby that runs the command decides, not the first installed
+    public void Exec_ClangClCheck_FollowsTheRubyOfTheCommand()
+    {
+        using var tmp = new TempDir();
+        using var env = new EnvScope();
+        string clang = FakeRuby(tmp, "clang", "clang-cl -nologo");
+        string cl = FakeRuby(tmp, "cl", "cl -nologo");
+        env.Set("RBMANAGER_VSDEVCMD", Bat(tmp));
+        using var cap = new ConsoleCapture();
+
+        env.Set("PATH", PathWith(cl, clang));
+        Assert.Equal(42, Msvc.Exec(["gem"]));
+        Assert.Equal(1, Msvc.Exec([Path.Combine(clang, "gem.cmd")]));
+
+        env.Set("PATH", PathWith(clang, cl));
+        Assert.Equal(1, Msvc.Exec(["gem"]));
+        Assert.Equal(42, Msvc.Exec([Path.Combine(cl, "gem.cmd")]));
+    }
+
+    [Fact] // the recorded CC without flags; null for anything but an mswin ruby
+    public void RubyCompiler_ReadsRbconfig()
+    {
+        using var tmp = new TempDir();
+        string ruby = FakeRuby(tmp, "clang", "clang-cl -nologo -source-charset:utf-8");
+        string bare = FakeRuby(tmp, "bare", "cl");
+        string shim = tmp.At("shims");
+        Directory.CreateDirectory(shim);
+        File.WriteAllText(Path.Combine(shim, "ruby.exe"), "");
+
+        Assert.Equal("clang-cl", Msvc.RubyCompiler(ruby));
+        Assert.Equal("clang-cl", Msvc.RubyCompiler($";\"{ruby}\";"));
+        Assert.Equal("cl", Msvc.RubyCompiler(bare));
+        Assert.Null(Msvc.RubyCompiler(""));
+        Assert.Null(Msvc.RubyCompiler($"{shim};{ruby}"));
+    }
 
     [Fact] // an argument with spaces survives as one argument
     public void Exec_QuotesArgumentWithSpaces()

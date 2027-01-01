@@ -1,6 +1,6 @@
 # Ruby on Windows with rbmanager
 
-Ruby here is the official mswin build (`x64-mswin64_140`, or `arm64-mswin64_140` on ARM64 Windows), compiled with MSVC. It is not RubyInstaller and has no MSYS2 or MinGW toolchain. Do not install another Ruby distribution or build Ruby from source to work around a problem unless the user asks for it.
+Ruby here is the official mswin build (`x64-mswin64_140`, or `arm64-mswin64_140` on ARM64 Windows), compiled with MSVC up to 4.0 and with clang-cl, in the same ABI, from 4.1 on. It is not RubyInstaller and has no MSYS2 or MinGW toolchain. Do not install another Ruby distribution or build Ruby from source to work around a problem unless the user asks for it.
 
 ## Where Ruby lives
 
@@ -34,7 +34,8 @@ rb msvc enable powershell | Invoke-Expression
 ```
 
 - The last form activates the current PowerShell for several build commands. `rb msvc --list` shows the installed toolchains and `--vsver <year>` picks one.
-- When no toolchain or no Windows SDK is installed, `rb msvc` says so and what to install. Pass that on to the user rather than installing Visual Studio yourself.
+- A ruby from 4.1 on builds native gems with clang-cl, which needs the "C++ Clang Compiler for Windows" component (`Microsoft.VisualStudio.Component.VC.Llvm.Clang`) of Visual Studio 2022 or later on top of the C++ workload. `ruby -rrbconfig -e "puts RbConfig::CONFIG['CC']"` shows which compiler a ruby uses. An rb that does not check for it lets the build fail with "You have to install development tools first." instead.
+- When no toolchain, no Windows SDK or no clang-cl the ruby needs is installed, `rb msvc` says so and what to install. Pass that on to the user rather than installing Visual Studio yourself.
 - A gem that links a C library (OpenSSL, zlib, libyaml, libffi, libxml2, SQLite, libpq) also needs that library's headers and import libraries, which the package does not include. vcpkg provides them. The `x64-windows-static-md` triplet links the library into the extension, so no extra DLL has to be on PATH at run time. Point the build at it with forward slashes, as in `rb msvc gem install psych -- --with-opt-dir=C:/vcpkg/installed/x64-windows-static-md`, or for Bundler `bundle config set build.psych --with-opt-dir=C:/vcpkg/installed/x64-windows-static-md`. A backslash path is mangled by mkmf and the library is silently reported as not found.
 - Failures that come from the gem rather than from Ruby or rbmanager: `cl : Command line error D8021` for a GCC-only flag the gem adds to CFLAGS, `__attribute__`, variable-length arrays, POSIX-only headers or types (`unistd.h`, `pid_t`), and bundled libraries built with `configure` and GNU make. Check whether a newer release of the gem builds, then report the failure to the gem rather than patching the installed ruby.
 - Rust extensions (rb-sys) need rustup with the `stable-x86_64-pc-windows-msvc` toolchain, which the user installs. Run the build under `rb msvc`, which also sets `LIBCLANG_PATH` to Visual Studio's x64 libclang for bindgen.
