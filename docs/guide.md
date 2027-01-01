@@ -52,7 +52,7 @@ rb use 3.4.13
 rb uninstall 3.4.13
 ```
 
-`use` and `uninstall` take any part of an installed name, and stop with an error if it matches more than one ruby. Write the full version to be safe. `4.1`, for example, also matches `3.4.12`.
+`use` takes a version and picks the newest installed release that starts with it, so `rb use 4.1` switches to the newest 4.1. If other installed rubies match too, it names them in a warning. `uninstall` takes any part of an installed name and stops with an error if it matches more than one ruby. Write the full version there, because `4.1` also matches `3.4.12`.
 
 `use` changes the active ruby for all your terminals at once. There is no setting for a single project. To run another version without switching, call it by its path:
 
