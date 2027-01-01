@@ -417,6 +417,7 @@ internal static class Program
             [var single] => single!,
             [] => throw new InvalidOperationException($"no installed ruby matches '{query}'"),
             _ => HighestRevision(matches!)
+                ?? (preferNative ? NewestRelease(query, matches) : null)
                 ?? throw new InvalidOperationException(
                     $"'{query}' is ambiguous: {string.Join(", ", matches)}"),
         };
@@ -434,6 +435,23 @@ internal static class Program
     private static Regex VersionPrefix(string query) =>
         new($@"^(?:ruby-)?{Regex.Escape(query)}(?!(?<=\d)\d)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // A version such as "4" or "4.1" takes its newest release, as the index
+    // does for `install`. Releases on more than one platform stay ambiguous.
+    private static string? NewestRelease(string query, string[] matches)
+    {
+        if (!Regex.IsMatch(query, @"^(?:ruby-)?\d+(?:\.\d+)*\.?$", RegexOptions.IgnoreCase))
+            return null;
+        Followed[] releases = matches.Where(n => VersionPrefix(query).IsMatch(n))
+            .Select(Follow).OfType<Followed>()
+            .Where(f => !f.Series.EndsWith("-dev")).ToArray();
+        if (releases.DistinctBy(f => f.Platform, StringComparer.OrdinalIgnoreCase).Count() != 1)
+            return null;
+        string newest = releases.MaxBy(f => f.Rank)!.Name;
+        Console.Error.WriteLine($"warning: '{query}' also matches " +
+            $"{string.Join(", ", matches.Where(n => n != newest))}, picking the newest release");
+        return newest;
+    }
 
     // The installed counterpart of BinaryIndex.Pick's platform order: the
     // first of BinaryIndex.Platforms with a match hides the matches on the
@@ -505,8 +523,8 @@ internal static class Program
     // When every match is the same ruby version on the same platform and
     // they differ only in revision, the newest reissue wins; the
     // superseded packages stay reachable by their full names. Anything
-    // else (different versions, dev snapshots, foreign names) stays
-    // ambiguous.
+    // else (different versions, dev snapshots, foreign names) has no
+    // highest revision.
     private static string? HighestRevision(string[] matches)
     {
         Match[] parsed = matches.Select(n => PackageName.Match(n)).ToArray();

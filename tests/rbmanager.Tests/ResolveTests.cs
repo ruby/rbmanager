@@ -214,6 +214,72 @@ public class ResolveTests
         Assert.Equal(V410, Program.Resolve(query, preferNative: true));
     }
 
+    [Theory] // a version takes its newest release and names the others
+    [InlineData("4")]
+    [InlineData("4.")]
+    [InlineData("4.1")]
+    [InlineData("ruby-4.1")]
+    public void PreferNative_Version_PicksNewestReleaseAndWarns(string query)
+    {
+        const string v419 = "ruby-4.1.9-x64-mswin64_140";
+        const string v4110 = "ruby-4.1.10-x64-mswin64_140";
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        sb.Seed(X3412, V410, v419, v4110);
+        Assert.Equal(v4110, Program.Resolve(query, preferNative: true));
+        Assert.Equal($"warning: '{query}' also matches {V410}, {v419}, " +
+            "picking the newest release", cap.Err.Trim());
+    }
+
+    [Fact] // a major version crosses series
+    public void PreferNative_MajorOnly_PicksNewestSeries()
+    {
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        sb.Seed(V405, V410);
+        Assert.Equal(V410, Program.Resolve("4", preferNative: true));
+        Assert.Contains(V405, cap.Err);
+    }
+
+    [Theory] // a release wins over a prerelease and a snapshot
+    [InlineData("4.1")]
+    [InlineData("4.1.0")]
+    public void PreferNative_Version_PicksReleaseOverPrereleaseAndSnapshot(string query)
+    {
+        const string rc = "ruby-4.1.0-rc1-x64-mswin64_140";
+        const string dev = "ruby-4.1.0dev-20261201-abcdef0123-x64-mswin64_140";
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        sb.Seed(rc, dev);
+        Assert.Throws<InvalidOperationException>(
+            () => Program.Resolve(query, preferNative: true));
+
+        sb.Seed(V410);
+        Assert.Equal(V410, Program.Resolve(query, preferNative: true));
+        Assert.Contains(rc, cap.Err);
+        Assert.Contains(dev, cap.Err);
+    }
+
+    [Fact] // "11" starts neither version, so newest does not apply
+    public void PreferNative_MiddleOfVersion_StaysAmbiguous()
+    {
+        const string x3411 = "ruby-3.4.11-x64-mswin64_140";
+        using var sb = new RbSandbox();
+        sb.Seed(x3411, X3311);
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Program.Resolve("11", preferNative: true));
+        Assert.Equal($"'11' is ambiguous: {X3311}, {x3411}", ex.Message);
+    }
+
+    [Fact] // newest never decides between platforms
+    public void PreferNative_X64Host_TwoPlatformsStayAmbiguous()
+    {
+        using var sb = new RbSandbox();
+        sb.Seed(A3412, X3413);
+        Assert.Throws<InvalidOperationException>(
+            () => Program.Resolve("3.4", preferNative: true));
+    }
+
     [Fact] // the version is settled before the platform
     public void PreferNative_Arm64Host_VersionPrefixBeatsPlatform()
     {
