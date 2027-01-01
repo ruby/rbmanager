@@ -196,6 +196,7 @@ internal static class Msvc
         if (vsdevcmd is null) return WarnMissingToolchain(year);
         var env = ActivatedDelta(vsdevcmd).ToList();
         if (!WindowsSdkLibsPresent(ByKey(env))) return WarnMissingWindowsSdk();
+        if (ClangClMissing(ByKey(env))) return WarnMissingClangCl(vsdevcmd, ByKey(env));
         if (LibclangPathToSet(vsdevcmd) is { } libclangBin)
             env.Add(("LIBCLANG_PATH", libclangBin));
         foreach ((string key, string value) in env)
@@ -211,9 +212,11 @@ internal static class Msvc
     {
         string? year = EffectiveVsVer(vsver);
         string? vsdevcmd = ResolveVsDevCmd(year);
-        if (vsdevcmd is null) return WarnMissingToolchain(year);
+        if (vsdevcmd is null) return WarnMissingToolchain(year, command[0]);
         var delta = ActivatedDelta(vsdevcmd).ToList();
         if (!WindowsSdkLibsPresent(ByKey(delta))) return WarnMissingWindowsSdk();
+        if (ClangClMissing(ByKey(delta), command[0]))
+            return WarnMissingClangCl(vsdevcmd, ByKey(delta));
         if (LibclangPathToSet(vsdevcmd) is { } libclangBin)
             delta.Add(("LIBCLANG_PATH", libclangBin));
         // cmd.exe /c so that .cmd shims (gem, bundle) and PATHEXT resolve
@@ -255,13 +258,14 @@ internal static class Msvc
     {
         if (Environment.GetEnvironmentVariable("LIBCLANG_PATH") is { Length: > 0 })
             return null;
-        // vsdevcmd is <installationPath>\Common7\Tools\VsDevCmd.bat.
-        string? installationPath =
-            Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(vsdevcmd)));
-        if (installationPath is null) return null;
+        if (InstallationPath(vsdevcmd) is not { } installationPath) return null;
         string bin = Path.Combine(installationPath, "VC", "Tools", "Llvm", "x64", "bin");
         return File.Exists(Path.Combine(bin, "libclang.dll")) ? bin : null;
     }
+
+    // vsdevcmd is <installationPath>\Common7\Tools\VsDevCmd.bat.
+    private static string? InstallationPath(string vsdevcmd) =>
+        Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(vsdevcmd)));
 
     // vswhere's -requires only confirms the VC.Tools.x86.x64 component is
     // installed, not that its paired Windows SDK's library files are
@@ -286,6 +290,50 @@ internal static class Msvc
         return File.Exists(Path.Combine(
             sdkDir, "Lib", libVer.TrimEnd('\\', '/'), "um", "x64", "kernel32.lib"));
     }
+
+    // mkmf compiles with the CC its ruby was built with, and the packages
+    // for 4.1 and later record clang-cl, an optional Visual Studio
+    // component. A clang-cl from elsewhere on PATH serves as well.
+    internal static bool ClangClMissing(
+        IReadOnlyDictionary<string, string> activated, string? command = null)
+    {
+        if (!NeedsClangCl(command)) return false;
+        string path = activated.TryGetValue("PATH", out string? p) ? p : InheritedPath;
+        return !PathDirs(path).Any(d => File.Exists(Path.Combine(d, "clang-cl.exe")));
+    }
+
+    private static string InheritedPath => Environment.GetEnvironmentVariable("PATH") ?? "";
+
+    private static bool NeedsClangCl(string? command) =>
+        RubyCompiler(InheritedPath, command) == "clang-cl";
+
+    // The CC in the rbconfig.rb of the ruby the command will run under,
+    // without its flags. That ruby is the one beside a command given by
+    // path (rubies\<name>\bin\gem.cmd), else the first on PATH, which need
+    // not be `current`. Null when there is none or it is not an mswin ruby.
+    internal static string? RubyCompiler(string path, string? command = null)
+    {
+        IEnumerable<string> dirs = PathDirs(path);
+        if (Path.GetDirectoryName(command) is { Length: > 0 } commandDir)
+            dirs = dirs.Prepend(commandDir);
+        if (dirs.FirstOrDefault(d => File.Exists(Path.Combine(d, "ruby.exe"))) is not { } bin)
+            return null;
+        string lib = Path.Combine(bin, "..", "lib", "ruby");
+        if (!Directory.Exists(lib)) return null;
+        string? rbconfig = Directory.EnumerateDirectories(lib)
+            .SelectMany(d => Directory.EnumerateDirectories(d, "*-mswin*"))
+            .Select(d => Path.Combine(d, "rbconfig.rb"))
+            .FirstOrDefault(File.Exists);
+        if (rbconfig is null) return null;
+        const string key = "CONFIG[\"CC\"] = \"";
+        return File.ReadLines(rbconfig)
+            .Select(line => line.Trim())
+            .FirstOrDefault(line => line.StartsWith(key, StringComparison.Ordinal))
+            ?[key.Length..].Split(' ', '"')[0];
+    }
+
+    private static IEnumerable<string> PathDirs(string path) =>
+        path.Split(';').Select(d => d.Trim().Trim('"')).Where(d => d.Length > 0);
 
     // Runs VsDevCmd in a clean child and returns only the variables it added
     // or changed relative to our own (i.e. the calling shell's) environment.
@@ -440,8 +488,10 @@ internal static class Msvc
     // an eval'd `rb msvc enable` pipeline never swallows it. When a
     // specific year was requested, names it, lists the years that are
     // installed, and suggests the matching Build Tools package.
-    private static int WarnMissingToolchain(string? year)
+    private static int WarnMissingToolchain(string? year, string? command = null)
     {
+        bool clang = year != "2017" && NeedsClangCl(command); // 2017 has no such component
+        string component = clang ? " and the \"C++ Clang Compiler for Windows\" component" : "";
         string product = year is null ? "" : $" {year}";
         string installed = "";
         if (year is not null &&
@@ -452,11 +502,12 @@ internal static class Msvc
 
             To set one up:
 
-              1. Install the "Desktop development with C++" workload, e.g.
+              1. Install Visual Studio {year ?? "2022 or later"} with the "Desktop development with C++"
+                 workload{component}, e.g.
 
-                   winget install Microsoft.VisualStudio.{year ?? "2022"}.BuildTools --override "--quiet --add Microsoft.VisualStudio.Workload.VCTools"
+                   {InstallBuildTools(year ?? "2022", clang)}
 
-                 (any Visual Studio edition with that workload also works)
+                 (any Visual Studio edition also works)
 
               2. Open a new terminal and re-run this command.
             """);
@@ -479,6 +530,48 @@ internal static class Msvc
                  "Desktop development with C++".
 
               2. Open a new terminal and re-run this command.
+            """);
+        return 1;
+    }
+
+    // Visual Studio 2019 has it too, but the headers of the packages that
+    // need it reject its _MSC_VER, so WarnMissingClangCl names 2022.
+    private const string ClangComponent = "Microsoft.VisualStudio.Component.VC.Llvm.Clang";
+
+    private static string InstallBuildTools(string year, bool clang) =>
+        $"winget install Microsoft.VisualStudio.{year}.BuildTools --override " +
+        "\"--quiet --add Microsoft.VisualStudio.Workload.VCTools" +
+        (clang ? $" --add {ClangComponent}" : "") + "\"";
+
+    private static int WarnMissingClangCl(
+        string vsdevcmd, IReadOnlyDictionary<string, string> activated)
+    {
+        string? vs = activated.TryGetValue("VisualStudioVersion", out string? v)
+            ? v : Environment.GetEnvironmentVariable("VisualStudioVersion");
+        string steps = System.Version.TryParse(vs, out Version? version) && version.Major < 17
+            ? $"""
+                  1. Use Visual Studio 2022 or later, as the headers of this ruby reject older
+                     ones. `rb msvc --list` shows what is installed. To install it:
+
+                       {InstallBuildTools("2022", clang: true)}
+
+                  2. Re-run this command with --vsver 2022.
+                """
+            : $"""
+                  1. Add the "C++ Clang Compiler for Windows" component in the Visual Studio
+                     Installer, or run this in PowerShell as administrator (in cmd, drop the
+                     leading &):
+
+                       & "{Path.Combine(Path.GetDirectoryName(VsWhere)!, "setup.exe")}" modify --installPath "{InstallationPath(vsdevcmd)}" --add {ClangComponent} --passive
+
+                  2. When the installer finishes, re-run this command.
+                """;
+        Console.Error.WriteLine($"""
+            rb: warning: this ruby builds native extensions with clang-cl, but the Visual Studio install does not have it.
+
+            To set it up:
+
+            {steps}
             """);
         return 1;
     }
