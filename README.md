@@ -39,12 +39,17 @@ rb skill show              print the guide the skill points agents at
 rb version                 print the rbmanager version (also --version, -V)
 ```
 
-rb is a bare exe; `setup` copies it to
+`winget install Ruby.RubyInstallManager` puts rb on PATH and installs
+the VC++ 2015-2022 redistributable as a dependency, so `rb setup` is
+not needed after it. winget offers the x64 rb.exe only, which also runs
+on ARM64 Windows under emulation.
+
+Without winget, rb is a bare exe; `setup` copies it to
 `%LOCALAPPDATA%\Ruby\bin` and puts that directory on the user PATH,
-which stands in for an installer until the winget and MSI channels
-ship. It also checks for the VC++ 2015-2022 redistributable the
-official mswin packages depend on, and offers to download and install
-it (signature-verified, elevated); `--yes` skips the consent prompt.
+which stands in for an installer until the MSI channel ships. It also
+checks for the VC++ 2015-2022 redistributable the official mswin
+packages depend on, and offers to download and install it
+(signature-verified, elevated); `--yes` skips the consent prompt.
 
 `install` takes a version or a tag and resolves it through the binary
 index published at
@@ -170,10 +175,14 @@ the sources and the verification record.
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which builds
 NativeAOT rb.exe for win-x64 and win-arm64 and attaches them with
-`.sha256` checksums to a GitHub release. rb.exe is the one binary
+`.sha256` checksums to a GitHub release. The win-arm64 rb.exe is
+experimental and is published only there. rb.exe is the one binary
 users download directly with a browser, so it faces SmartScreen with
 the Mark of the Web attached; it is the first signing target, ahead of
 the MSI and winget channels. CI builds stay unsigned.
+
+Publishing the release by hand runs `.github/workflows/winget.yml`,
+which opens the update pull request on microsoft/winget-pkgs.
 
 Code signing is on hold, so the release binaries are unsigned for now.
 The signing step stays in place, isolated in `.github/actions/sign` so
@@ -202,7 +211,7 @@ failure modes all degrade to the previous behavior.
 - `overlay/` — files layered onto every installed runtime
 - `skill/` — the agent skill and guide `rb skill` installs and prints
 - `src/rbmanager.Installer/`, `build-installer.ps1` — the rbmanager MSI
-- `winget/` — draft winget manifests
+- `winget/` — the winget manifests submitted to microsoft/winget-pkgs
 - `docs/` — the code signing policy
 - `tools/query.ps1` — dump MSI tables via the WindowsInstaller COM API
 

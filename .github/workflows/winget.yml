@@ -1,0 +1,72 @@
+# Opens a pull request on microsoft/winget-pkgs that moves
+# Ruby.RubyInstallManager to a newly published release. Everything but
+# the version, URL and hash carries over from the manifest already in
+# winget-pkgs.
+#
+# A release created by release.yml's own token does not start this
+# workflow, only publishing the draft by hand does. Once releases are
+# signed and skip the draft, run it by workflow_dispatch.
+
+name: winget
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag, such as v0.3.1
+        required: true
+
+permissions: {}
+
+jobs:
+  submit:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    environment: winget
+    env:
+      # wingetcreate targets .NET 9; run it on whichever newer runtime
+      # the image has.
+      DOTNET_ROLL_FORWARD: Major
+    steps:
+      - name: Download wingetcreate
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe -OutFile wingetcreate.exe
+          if ((Get-FileHash wingetcreate.exe).Hash -ne '63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413') {
+            Write-Output "::error::wingetcreate.exe does not match its pinned hash"
+            exit 1
+          }
+
+      - name: Update the manifest
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          if ($env:TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            Write-Output "::error::tag is not a release version tag"
+            exit 1
+          }
+          ./wingetcreate.exe update Ruby.RubyInstallManager `
+            --version $env:TAG.Substring(1) `
+            --urls "https://github.com/ruby/rbmanager/releases/download/$env:TAG/rb-x64.exe|x64" `
+            --out manifests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installer = Get-ChildItem manifests -Recurse -Filter *.installer.yaml
+          Get-Content $installer
+          if (-not (Select-String -Path $installer -SimpleMatch 'Microsoft.VCRedist.2015+.x64' -Quiet)) {
+            Write-Output "::error::the generated manifest lost the VC++ runtime dependency"
+            exit 1
+          }
+
+      - name: Submit the pull request
+        shell: pwsh
+        env:
+          # A classic token with public_repo. wingetcreate does not
+          # support fine-grained tokens.
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_CREATE_GITHUB_TOKEN }}
+        run: |
+          $installer = Get-ChildItem manifests -Recurse -Filter *.installer.yaml
+          ./wingetcreate.exe submit --no-open $installer.DirectoryName

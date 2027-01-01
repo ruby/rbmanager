@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: Ruby.RubyInstallManager
 PackageVersion: 0.3.1
 InstallerType: portable
@@ -9,8 +9,8 @@ Installers:
 - Architecture: x64
   InstallerUrl: https://github.com/ruby/rbmanager/releases/download/v0.3.1/rb-x64.exe
   InstallerSha256: 6ACEA9D02524FEB3D347E3B7F90DCA915A06197A8B14380F47E21F8AB09F572E
-- Architecture: arm64
-  InstallerUrl: https://github.com/ruby/rbmanager/releases/download/v0.3.1/rb-arm64.exe
-  InstallerSha256: ACA46A3F21ED355C6ADA18CA98B80100ECA7EE74C634C17B97C68BCCC7E25EE3
+  Dependencies:
+    PackageDependencies:
+    - PackageIdentifier: Microsoft.VCRedist.2015+.x64
 ManifestType: installer
-ManifestVersion: 1.9.0
+ManifestVersion: 1.28.0
