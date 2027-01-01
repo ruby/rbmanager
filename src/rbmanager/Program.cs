@@ -411,31 +411,64 @@ internal static class Program
             .Select(Path.GetFileName)
             .Where(n => n == query || n!.Contains(query, StringComparison.OrdinalIgnoreCase))
             .ToArray()!;
-        if (preferNative) matches = FirstPlatformOnly(query, matches);
+        if (preferNative) matches = FirstPlatformOnly(query, VersionPrefixOnly(query, matches));
         return matches switch
         {
             [var single] => single!,
             [] => throw new InvalidOperationException($"no installed ruby matches '{query}'"),
-            _ => HighestRevision(matches!) ?? throw new InvalidOperationException(
-                $"'{query}' is ambiguous: {string.Join(", ", matches)}"),
+            _ => HighestRevision(matches!)
+                ?? (preferNative ? NewestRelease(query, matches) : null)
+                ?? throw new InvalidOperationException(
+                    $"'{query}' is ambiguous: {string.Join(", ", matches)}"),
         };
     }
+
+    // "4.1" means the 4.1 series, not the "4.1" inside 3.4.12. Names whose
+    // version starts with the query, without cutting a number short, hide
+    // the rest. With no such name the query matches anywhere as before.
+    private static string[] VersionPrefixOnly(string query, string[] matches)
+    {
+        string[] prefixed = matches.Where(n => VersionPrefix(query).IsMatch(n)).ToArray();
+        return prefixed.Length > 0 ? prefixed : matches;
+    }
+
+    private static Regex VersionPrefix(string query) =>
+        new($@"^(?:ruby-)?{Regex.Escape(query)}(?!(?<=\d)\d)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // A version such as "4" or "4.1" takes its newest release, as the index
+    // does for `install`. Releases on more than one platform stay ambiguous.
+    private static string? NewestRelease(string query, string[] matches)
+    {
+        Followed[] releases = Releases(query, matches);
+        if (releases.DistinctBy(f => f.Platform, StringComparer.OrdinalIgnoreCase).Count() != 1)
+            return null;
+        string newest = releases.MaxBy(f => f.Rank)!.Name;
+        Console.Error.WriteLine($"warning: '{query}' also matches " +
+            $"{string.Join(", ", matches.Where(n => n != newest))}, picking the newest release");
+        return newest;
+    }
+
+    // The stable releases among the matches whose version starts with the
+    // query, none when the query is not a version.
+    private static Followed[] Releases(string query, string[] matches) =>
+        Regex.IsMatch(query, @"^(?:ruby-)?\d+(?:\.\d+)*\.?$", RegexOptions.IgnoreCase)
+            ? matches.Where(n => VersionPrefix(query).IsMatch(n))
+                .Select(Follow).OfType<Followed>()
+                .Where(f => !f.Series.EndsWith("-dev")).ToArray()
+            : [];
 
     // The installed counterpart of BinaryIndex.Pick's platform order: the
     // first of BinaryIndex.Platforms with a match hides the matches on the
     // others. Names on none of them stay, so they remain as ambiguous as
-    // before. Across platforms the version the query spells out comes
-    // first, or "3.4.1" would land on an arm64 3.4.12 instead of an x64
-    // 3.4.1.
+    // before. Across platforms a release comes first, or "4.1" would land
+    // on an arm64 4.1.0-rc1 instead of an x64 4.1.0.
     private static string[] FirstPlatformOnly(string query, string[] matches)
     {
         string[] platforms = BinaryIndex.Platforms;
-        string[] exact = matches
-            .Where(n => PackageName.Match(n) is { Success: true } m &&
-                m.Groups["ver"].Value.Equals(query, StringComparison.OrdinalIgnoreCase))
-            .ToArray();
-        if (exact.Length > 0 && platforms.Count(p => matches.Any(n => BinaryIndex.IsOn(n, p))) > 1)
-            matches = exact;
+        string[] releases = Releases(query, matches).Select(f => f.Name).ToArray();
+        if (releases.Length > 0 && platforms.Count(p => matches.Any(n => BinaryIndex.IsOn(n, p))) > 1)
+            matches = releases;
         string? first = platforms.FirstOrDefault(p => matches.Any(n => BinaryIndex.IsOn(n, p)));
         return matches
             .Where(n => !platforms.Any(p => p != first && BinaryIndex.IsOn(n, p)))
@@ -491,8 +524,8 @@ internal static class Program
     // When every match is the same ruby version on the same platform and
     // they differ only in revision, the newest reissue wins; the
     // superseded packages stay reachable by their full names. Anything
-    // else (different versions, dev snapshots, foreign names) stays
-    // ambiguous.
+    // else (different versions, dev snapshots, foreign names) has no
+    // highest revision.
     private static string? HighestRevision(string[] matches)
     {
         Match[] parsed = matches.Select(n => PackageName.Match(n)).ToArray();

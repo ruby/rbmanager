@@ -4,7 +4,7 @@ namespace RbManager.Tests;
 
 // Program.Resolve over a seeded rubies directory. Serial because it
 // redirects the install root via RBMANAGER_ROOT. One test pins a known
-// limitation: an exact match has no precedence over a substring match.
+// limitation: an exact full name has no precedence over a longer one.
 [Trait("Category", "Integration")]
 [Collection(Serial.Name)]
 public class ResolveTests
@@ -190,19 +190,132 @@ public class ResolveTests
         Assert.Equal(A3412, Program.Resolve("3.4.12", preferNative: true));
     }
 
-    [Fact] // within one platform an exact version is still ambiguous
-    public void PreferNative_SinglePlatform_ExactVersionStaysAmbiguous()
+    [Fact] // an exact version is not ambiguous with a longer patch number
+    public void PreferNative_SinglePlatform_ExactVersionBeatsLongerPatch()
     {
         const string x341 = "ruby-3.4.1-x64-mswin64_140";
         using var sb = new RbSandbox();
         sb.Seed(x341, X3412);
-        Assert.Throws<InvalidOperationException>(
-            () => Program.Resolve("3.4.1", preferNative: true));
+        Assert.Equal(x341, Program.Resolve("3.4.1", preferNative: true));
 
         using var env = Arm64Host();
+        Assert.Equal(x341, Program.Resolve("3.4.1", preferNative: true));
+    }
+
+    [Theory] // 3.4.12 contains each of these, but does not start with them
+    [InlineData("4.1")]
+    [InlineData("4")]
+    [InlineData("4.")]
+    [InlineData("ruby-4.1")]
+    public void PreferNative_VersionPrefixBeatsSubstring(string query)
+    {
+        using var sb = new RbSandbox();
+        sb.Seed(X3412, V410);
+        Assert.Equal(V410, Program.Resolve(query, preferNative: true));
+    }
+
+    [Theory] // a version takes its newest release and names the others
+    [InlineData("4")]
+    [InlineData("4.")]
+    [InlineData("4.1")]
+    [InlineData("ruby-4.1")]
+    public void PreferNative_Version_PicksNewestReleaseAndWarns(string query)
+    {
+        const string v419 = "ruby-4.1.9-x64-mswin64_140";
+        const string v4110 = "ruby-4.1.10-x64-mswin64_140";
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        sb.Seed(X3412, V410, v419, v4110);
+        Assert.Equal(v4110, Program.Resolve(query, preferNative: true));
+        Assert.Equal($"warning: '{query}' also matches {V410}, {v419}, " +
+            "picking the newest release", cap.Err.Trim());
+    }
+
+    [Fact] // a major version crosses series
+    public void PreferNative_MajorOnly_PicksNewestSeries()
+    {
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        sb.Seed(V405, V410);
+        Assert.Equal(V410, Program.Resolve("4", preferNative: true));
+        Assert.Contains(V405, cap.Err);
+    }
+
+    [Theory] // a release wins over a prerelease and a snapshot
+    [InlineData("4.1")]
+    [InlineData("4.1.0")]
+    public void PreferNative_Version_PicksReleaseOverPrereleaseAndSnapshot(string query)
+    {
+        const string rc = "ruby-4.1.0-rc1-x64-mswin64_140";
+        const string dev = "ruby-4.1.0dev-20261201-abcdef0123-x64-mswin64_140";
+        using var sb = new RbSandbox();
+        using var cap = new ConsoleCapture();
+        sb.Seed(rc, dev);
+        Assert.Throws<InvalidOperationException>(
+            () => Program.Resolve(query, preferNative: true));
+
+        sb.Seed(V410);
+        Assert.Equal(V410, Program.Resolve(query, preferNative: true));
+        Assert.Contains(rc, cap.Err);
+        Assert.Contains(dev, cap.Err);
+    }
+
+    [Fact] // "11" starts neither version, so newest does not apply
+    public void PreferNative_MiddleOfVersion_StaysAmbiguous()
+    {
+        const string x3411 = "ruby-3.4.11-x64-mswin64_140";
+        using var sb = new RbSandbox();
+        sb.Seed(x3411, X3311);
         var ex = Assert.Throws<InvalidOperationException>(
-            () => Program.Resolve("3.4.1", preferNative: true));
-        Assert.Equal($"'3.4.1' is ambiguous: {x341}, {X3412}", ex.Message);
+            () => Program.Resolve("11", preferNative: true));
+        Assert.Equal($"'11' is ambiguous: {X3311}, {x3411}", ex.Message);
+    }
+
+    [Fact] // newest never decides between platforms
+    public void PreferNative_X64Host_TwoPlatformsStayAmbiguous()
+    {
+        using var sb = new RbSandbox();
+        sb.Seed(A3412, X3413);
+        Assert.Throws<InvalidOperationException>(
+            () => Program.Resolve("3.4", preferNative: true));
+    }
+
+    [Fact] // the version is settled before the platform
+    public void PreferNative_Arm64Host_VersionPrefixBeatsPlatform()
+    {
+        using var sb = new RbSandbox();
+        using var env = Arm64Host();
+        sb.Seed(A3412, V410);
+        Assert.Equal(V410, Program.Resolve("4.1", preferNative: true));
+    }
+
+    [Theory] // a release beats the platform order, an arm64 one still first
+    [InlineData("ruby-4.1.0-rc1-arm64-mswin64_140", V410)]
+    [InlineData("ruby-4.1.1dev-20261201-abcdef0123-arm64-mswin64_140", V410)]
+    [InlineData("ruby-4.1.0-arm64-mswin64_140", "ruby-4.1.0-arm64-mswin64_140")]
+    public void PreferNative_Arm64Host_ReleaseBeatsPlatform(string arm64, string expected)
+    {
+        using var sb = new RbSandbox();
+        using var env = Arm64Host();
+        sb.Seed(arm64, V410);
+        Assert.Equal(expected, Program.Resolve("4.1", preferNative: true));
+    }
+
+    [Fact] // a query that starts no version still matches anywhere in the name
+    public void PreferNative_SubstringStillResolves()
+    {
+        using var sb = new RbSandbox();
+        sb.Seed(X3412, V410);
+        Assert.Equal(X3412, Program.Resolve("4.12", preferNative: true));
+    }
+
+    [Fact] // uninstall's resolution matches anywhere in the name
+    public void NotPreferred_VersionPrefixStaysAmbiguous()
+    {
+        using var sb = new RbSandbox();
+        sb.Seed(X3412, V410);
+        var ex = Assert.Throws<InvalidOperationException>(() => Program.Resolve("4.1"));
+        Assert.Equal($"'4.1' is ambiguous: {X3412}, {V410}", ex.Message);
     }
 
     [Fact] // x64 hosts, and uninstall's resolution, are unchanged

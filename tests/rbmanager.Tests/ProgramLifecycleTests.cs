@@ -201,7 +201,7 @@ public class ProgramLifecycleTests
         sb.Seed(V405, V410);
         sb.Activate(V405);
 
-        Assert.Throws<InvalidOperationException>(() => Program.Use("4."));
+        Assert.Throws<InvalidOperationException>(() => Program.Use("x64"));
 
         Assert.Equal(V405, Program.CurrentTarget());
     }
