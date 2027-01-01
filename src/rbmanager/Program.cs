@@ -411,15 +411,29 @@ internal static class Program
             .Select(Path.GetFileName)
             .Where(n => n == query || n!.Contains(query, StringComparison.OrdinalIgnoreCase))
             .ToArray()!;
-        if (preferNative) matches = FirstPlatformOnly(query, matches);
+        if (preferNative) matches = FirstPlatformOnly(query, VersionPrefixOnly(query, matches));
         return matches switch
         {
             [var single] => single!,
             [] => throw new InvalidOperationException($"no installed ruby matches '{query}'"),
-            _ => HighestRevision(matches!) ?? throw new InvalidOperationException(
-                $"'{query}' is ambiguous: {string.Join(", ", matches)}"),
+            _ => HighestRevision(matches!)
+                ?? throw new InvalidOperationException(
+                    $"'{query}' is ambiguous: {string.Join(", ", matches)}"),
         };
     }
+
+    // "4.1" means the 4.1 series, not the "4.1" inside 3.4.12. Names whose
+    // version starts with the query, without cutting a number short, hide
+    // the rest. With no such name the query matches anywhere as before.
+    private static string[] VersionPrefixOnly(string query, string[] matches)
+    {
+        string[] prefixed = matches.Where(n => VersionPrefix(query).IsMatch(n)).ToArray();
+        return prefixed.Length > 0 ? prefixed : matches;
+    }
+
+    private static Regex VersionPrefix(string query) =>
+        new($@"^(?:ruby-)?{Regex.Escape(query)}(?!(?<=\d)\d)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // The installed counterpart of BinaryIndex.Pick's platform order: the
     // first of BinaryIndex.Platforms with a match hides the matches on the
